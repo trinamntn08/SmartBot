@@ -44,6 +44,7 @@ let stopPodcasts;
 let stopMusic;
 let stopRadio;
 let stopWorkspace;
+let stopBooks;
 
 async function recordActivity(entries) {
   if (!entries.length) return;
@@ -159,6 +160,8 @@ function render(focusHeading = false) {
   stopRadio = undefined;
   stopWorkspace?.();
   stopWorkspace = undefined;
+  stopBooks?.();
+  stopBooks = undefined;
   track();
   if (focusHeading) window.scrollTo(0, 0);
   const route = location.hash.slice(1);
@@ -183,7 +186,7 @@ function render(focusHeading = false) {
   }
 
   if (isLibrary) {
-    renderBooks(view, bookId, focusHeading, activity);
+    stopBooks = renderBooks(view, bookId, focusHeading, activity);
     return;
   }
   if (isStory) {

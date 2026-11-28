@@ -24,11 +24,11 @@ The web app needs an initial online load at a given address to cache its files f
 
 Tap **+** beside **Books** to pick a PDF or text file. On Android, select **Drive** in the system file picker if it appears. In a browser, you can download a file from Drive first and then select it from your downloads.
 
-- For a PDF, tap **Convert to EPUB** to read the reflowed text. In the Books library, open the **⋯** menu beside a PDF to save the original or download its EPUB after conversion.
-- On Android, conversion uses offline optical character recognition (OCR) for pages without selectable text. It recognizes Latin-script text. In a browser, run OCR on a scan before importing it. Complex layouts may read better in the original.
+- New PDFs open in the original page layout, including scanned pages and illustrations. Use the magnifier to zoom in, then drag to see the edges. Select **Convert** to create an EPUB and read the text. After conversion, use **PDF** and **Text** in the reader toolbar to switch views.
+- On Android, conversion uses offline optical character recognition (OCR) for Latin-script text on pages without selectable text. To convert a scanned book in a browser, run OCR first and import the resulting PDF. In the Books library, the **⋯** menu saves the original PDF or the converted EPUB.
 - For a text file, use UTF-8 or UTF-16 with a byte order mark. Book imports have no fixed size limit in SmartBot. Very large files depend on available device memory and storage.
 
-SmartBot shows your most recently opened book first. Tap its row to resume at your saved place. Read one screen at a time and use **Previous** and **Next** below the text. On a phone, swipe vertically near the right side of the page to go forward or near the left side to go back. Conversion and reading work offline after import and the app’s initial load.
+SmartBot shows your most recently opened book first. Tap its row to resume in your last-used mode at your saved place. Use **Previous** and **Next** below the page. On a phone, swipe vertically near the right side of a page to go forward or near the left side to go back. In a zoomed PDF, swipes pan the page. Conversion and reading work offline after import and the app’s initial load.
 
 Select **SmartBot** in the top bar to return to the homepage. Select the three-dot button for more sections and Settings.
 

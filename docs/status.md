@@ -4,6 +4,8 @@ Last updated November 28, 2026.
 
 ## Current state
 
+- **Books** opens newly imported PDFs in their original layout, including scanned pages. Use the magnifier to zoom and **Previous** or **Next** to turn pages. **Convert** creates the EPUB. Once converted, use **PDF** and **Text** in the toolbar to switch modes. The mode and reading position reopen offline. Converted books keep their existing text position, and conversions with source-page markers carry the position between modes.
+
 - Android adds **Translate** to the text selection menu in Books. It may appear under the menu’s three dots. Tapping it opens Google Translate with the selected text and the phone’s language as the initial target. You can change the target in Google Translate. The handoff uses Android’s standard text-processing action, which can also appear in other apps that support it.
 
 - **Listen → Radio** streams franceinfo, France Inter, and France Culture directly from Radio France. Use **Add a station** for a direct HTTPS audio link, the trash icon to remove any station, and **Restore default stations** to bring presets back. Playback continues across SmartBot screens until you select the square stop icon or start other audio. The station list stays available offline. [Live radio](plans/podcast-listening.md#live-radio)
@@ -29,6 +31,8 @@ Last updated November 28, 2026.
 - The [personal workspace plan](plans/personal-workspace.md) expands the scope to in-app reading, GPT questions by text and voice, and news. The daily plan remains available as part of the workspace.
 
 ## Web app verification
+
+November 28, 2026. Chromium at 320 and 1440 CSS pixels and in phone landscape verified original layout and scanned images, zoom, full view, touch and keyboard navigation, offline resume, conversion and mode switching, earlier bookmarks, malformed-PDF recovery, and both file exports. The activity report counted PDF pages once across the two modes. All 34 web tests, 16 Python tests, JavaScript syntax checks, Impeccable checks, and diff checks passed. Android device verification is pending.
 
 November 28, 2026. Applied the Markets control order from `626723b` and refreshed the offline cache. Chromium at 390 CSS pixels confirmed **4h** is left of **1D** and both buttons select their ranges. The JavaScript suite and diff checks passed.
 

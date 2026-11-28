@@ -2,7 +2,7 @@ import { BookImportError, readingSections } from './text-book.js';
 
 const pdfAssets = new URL('./vendor/pdfjs/', import.meta.url);
 
-async function openPdf(file) {
+export async function openPdf(file) {
   const { getDocument, GlobalWorkerOptions, PasswordResponses } = await import('./vendor/pdfjs/pdf.min.js');
   GlobalWorkerOptions.workerSrc = new URL('pdf.worker.min.js', pdfAssets).href;
   const task = getDocument({
@@ -43,7 +43,7 @@ export async function importPdf(file) {
   };
 }
 
-function pageText(items) {
+export function pageText(items) {
   const text = [];
   let previous;
   for (const item of items) {

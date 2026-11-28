@@ -94,6 +94,21 @@ export function getOriginal(id) {
   });
 }
 
+export function bookReaderMode(book) {
+  return book.originalName && (book.readerMode === 'pdf' || !book.count) ? 'pdf' : 'text';
+}
+
+function textPositionAtPage(book, page) {
+  const boundaries = Object.entries(book.pageEnds ?? {});
+  if (!boundaries.length) return {};
+  const current = boundaries.find(([end]) => Number(end) >= book.position);
+  if (current?.[1] === page) return {};
+
+  const next = boundaries.findIndex(([, number]) => number >= page);
+  const index = next === -1 ? boundaries.length - 1 : next;
+  return { position: index ? Number(boundaries[index - 1][0]) + 1 : 0, offset: 0 };
+}
+
 export function saveConversion(id, { sections, pageEnds, skippedPages, metadataTitle }) {
   return runTransaction(['books', 'sections'], 'readwrite', (transaction) => {
     const books = transaction.objectStore('books');
@@ -102,6 +117,7 @@ export function saveConversion(id, { sections, pageEnds, skippedPages, metadataT
       const book = request.result;
       if (!book?.originalName || book.count > 0) return;
       books.put({ ...book, count: sections.length, pageEnds, skippedPages,
+        ...textPositionAtPage({ ...book, pageEnds }, book.pdfPage ?? 1), readerMode: 'text',
         metadataTitle: metadataTitle || book.metadataTitle });
       transaction.objectStore('sections').put(sections, id);
     };
@@ -117,13 +133,33 @@ export function getBook(id) {
   });
 }
 
+export function saveBookReaderMode(id, readerMode) {
+  return updateBook(id, (book) => {
+    if (!book.originalName || !book.count || bookReaderMode(book) === readerMode) return;
+    if (readerMode === 'pdf') {
+      const boundary = Object.entries(book.pageEnds ?? {}).find(([end]) => Number(end) >= book.position);
+      return { readerMode, pdfPage: boundary?.[1] ?? book.pdfPage ?? 1 };
+    }
+    return { readerMode, ...textPositionAtPage(book, book.pdfPage ?? 1) };
+  });
+}
+
+export function savePdfPage(id, pdfPage) {
+  return updateBook(id, (book) => book.originalName ? { pdfPage } : undefined);
+}
+
 export function saveBookPosition(id, position, offset = 0) {
+  return updateBook(id, (book) => position >= 0 && position < book.count ? { position, offset } : undefined);
+}
+
+function updateBook(id, update) {
   return runTransaction('books', 'readwrite', (transaction) => {
     const store = transaction.objectStore('books');
     const request = store.get(id);
     request.onsuccess = () => {
       const book = request.result;
-      if (book && position >= 0 && position < book.count) store.put({ ...book, position, offset });
+      const changes = book && update(book);
+      if (changes) store.put({ ...book, ...changes });
     };
     return () => undefined;
   });

@@ -185,6 +185,31 @@ body:has(.book-reader) #view {
   overscroll-behavior-y: contain;
 }
 
+.book-reader[data-book-mode="pdf"] .book-page {
+  padding: 0.5rem;
+  background: var(--page-active);
+}
+
+.book-pdf-sheet {
+  display: flex;
+  min-width: 100%;
+  min-height: 100%;
+  width: max-content;
+  height: max-content;
+}
+
+.book-pdf-sheet canvas {
+  display: block;
+  margin: auto;
+  background: white;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
+}
+
+.book-pdf-status { margin: 1rem; text-align: center; color: var(--page-muted); }
+.book-mode-status { margin: 0.25rem 0; color: var(--page-muted); font-size: 0.875rem; }
+.book-mode-status:empty { margin: 0; }
+.book-reader[data-zoomed="true"] [data-zoom-plus] { display: none; }
+
 .book-measure-frame {
   position: absolute;
   inset: 0;

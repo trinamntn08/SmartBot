@@ -2,7 +2,8 @@ import { BookImportError, readTextBook } from './text-book.js';
 import { convertPdf, importPdf } from './pdf-book.js';
 import { makeEpub, saveBookFile } from './epub-book.js';
 import {
-  addBook, getBook, getOriginal, lastOpenedBookId, listBooks, rememberOpenedBook, saveConversion,
+  addBook, bookReaderMode, getBook, getOriginal, lastOpenedBookId, listBooks, rememberOpenedBook,
+  saveBookReaderMode, saveConversion,
 } from './library-repository.js';
 import { renderReader } from './book-reader.js';
 
@@ -43,7 +44,8 @@ function bookRow(book) {
   title.textContent = displayTitle(book);
   link.title = title.textContent;
   detail.id = `book-detail-${book.id}`;
-  detail.textContent = book.count ? `Section ${book.position + 1} of ${book.count}` : 'Ready to convert';
+  detail.textContent = bookReaderMode(book) === 'pdf' ? `PDF · Page ${book.pdfPage ?? 1}` :
+    `Section ${book.position + 1} of ${book.count}`;
   link.setAttribute('aria-labelledby', title.id);
   link.setAttribute('aria-describedby', detail.id);
   if (book.originalName) item.append(bookOptions(book, title.textContent));
@@ -121,37 +123,70 @@ function showLibrary(panel) {
   if (pendingImport) showImport(pendingImport, false);
 }
 
-async function showReader(panel, id, activity) {
+async function showReader(panel, id, activity, signal) {
   panel.className = 'book-entry';
   panel.innerHTML = `<a class="back-link" href="#books"><span class="arrow" aria-hidden="true"></span>Back to books</a>
     <header class="book-entry-header">
       <h1 tabindex="-1">Book</h1>
     </header>
-    <button type="button" data-convert hidden>Convert to EPUB</button>
     <p class="book-error" role="alert" hidden></p>`;
   const error = panel.querySelector('[role="alert"]');
+  let reader;
+  signal.addEventListener('abort', () => reader?.abort(), { once: true });
+
+  async function changeMode(book, button, status, alert) {
+    const needsConversion = !book.count;
+    if (needsConversion && convertingPdf) {
+      showError(alert, 'A PDF is already being converted. Try again when it finishes.');
+      return;
+    }
+    button.disabled = true;
+    showError(alert, '');
+    try {
+      if (needsConversion) {
+        convertingPdf = true;
+        status.textContent = 'Converting to EPUB…';
+        const result = await convertPdf(await getOriginal(id), (page, total) => {
+          status.textContent = `Recognizing page ${page} of ${total}…`;
+        });
+        await saveConversion(id, result);
+      } else {
+        await saveBookReaderMode(id, bookReaderMode(book) === 'pdf' ? 'text' : 'pdf');
+      }
+      if (signal.aborted) return;
+      const updated = await getBook(id);
+      if (!signal.aborted) open(updated, true);
+    } catch (cause) {
+      const fallback = needsConversion ? 'Could not convert this PDF.' : 'Could not switch reading modes.';
+      showError(alert, cause instanceof BookImportError ? cause.message : fallback);
+    } finally {
+      if (needsConversion) convertingPdf = false;
+      status.textContent = '';
+      button.disabled = false;
+    }
+  }
+
+  function open(book, focus) {
+    activity.foreground();
+    reader?.abort();
+    reader = new AbortController();
+    renderReader(panel, book, activity, {
+      title: displayTitle(book), focus, signal: reader.signal, mode: bookReaderMode(book),
+      changeMode: (button, status, alert) => changeMode(book, button, status, alert),
+    });
+  }
 
   try {
     const book = await getBook(id);
-    if (!panel.isConnected) return;
+    if (signal.aborted) return;
     if (!book) {
       showError(error, 'This book is no longer in your library.');
       return;
     }
 
-    const title = displayTitle(book);
     const heading = panel.querySelector('h1');
     rememberOpenedBook(id);
-    if (!book.count) {
-      heading.textContent = title;
-      if (book.originalName) {
-        heading.after(bookOptions(book, title));
-        dismissBookOptions(panel);
-        configureConversion(panel, id, activity, error);
-      }
-    } else {
-      renderReader(panel, book, activity, { title, focus: heading === document.activeElement });
-    }
+    open(book, heading === document.activeElement);
   } catch {
     showError(panel.querySelector(':scope > .book-error, .book-footer > .book-error'), 'Could not open this book.');
   }
@@ -169,34 +204,6 @@ function dismissBookOptions(panel) {
     if (!options) return;
     options.open = false;
     options.querySelector('summary').focus();
-  });
-}
-
-function configureConversion(panel, id, activity, error) {
-  const convert = panel.querySelector('[data-convert]');
-  convert.hidden = false;
-  convert.addEventListener('click', async () => {
-    if (convertingPdf) return;
-    convertingPdf = true;
-    convert.disabled = true;
-    convert.textContent = 'Converting…';
-    showError(error, '');
-    try {
-      const result = await convertPdf(await getOriginal(id), (page, total) => {
-        convert.textContent = `Recognizing page ${page} of ${total}…`;
-      });
-      await saveConversion(id, result);
-      if (panel.isConnected) {
-        // Replace the entry panel and its handlers when the converted reader opens.
-        renderBooks(panel.parentElement, id, true, activity);
-      }
-    } catch (cause) {
-      showError(error, cause instanceof BookImportError ? cause.message : 'Could not convert this PDF.');
-    } finally {
-      convertingPdf = false;
-      convert.disabled = false;
-      convert.textContent = 'Convert to EPUB';
-    }
   });
 }
 
@@ -250,9 +257,11 @@ function bookOptions(book, title) {
 }
 
 export function renderBooks(view, id, focus, activity) {
+  const controller = new AbortController();
   const panel = document.createElement('div');
   view.replaceChildren(panel);
-  if (id) showReader(panel, id, activity);
+  if (id) showReader(panel, id, activity, controller.signal);
   else showLibrary(panel);
   if (focus) panel.querySelector('h1').focus();
+  return () => controller.abort();
 }

@@ -1,6 +1,7 @@
 import { loadReaderPreferences, saveReaderPreferences, saveBookPosition } from './library-repository.js';
 import { localDay } from './planner.js';
 import { pageStarts } from './book-pagination.js';
+import { renderPdfPages } from './pdf-reader.js';
 
 const textSizes = [85, 100, 115, 130, 150, 175, 200];
 
@@ -48,8 +49,13 @@ function configureAppearance(panel, toggleSettings, reflow) {
   apply();
 }
 
-export function renderReader(panel, book, activity, { title, focus }) {
+export function renderReader(panel, book, activity, { title, focus, signal, mode, changeMode }) {
+  const isPdf = mode === 'pdf';
+  const modeLabel = isPdf ? (book.count ? 'Read as text' : 'Convert to EPUB') : 'Read original PDF';
   panel.className = 'book-reader';
+  panel.dataset.bookMode = mode;
+  if (isPdf) delete panel.dataset.readerColor;
+  delete panel.dataset.zoomed;
   panel.innerHTML = `
     <header class="book-toolbar">
       <div class="book-toolbar-row">
@@ -58,14 +64,19 @@ export function renderReader(panel, book, activity, { title, focus }) {
         </a>
         <h1 tabindex="-1"></h1>
         <div class="book-tool-group">
-          <button type="button" class="book-tool" data-settings aria-label="Reading settings"
-            aria-expanded="false" aria-controls="reader-settings">Aa</button>
+          ${book.originalName ? `<button type="button" class="book-tool" data-reading-mode
+            aria-label="${modeLabel}" title="${modeLabel}">${isPdf ? (book.count ? 'Text' : 'Convert') : 'PDF'}</button>` : ''}
+          ${isPdf ? `<button type="button" class="book-tool" data-zoom disabled
+            aria-label="Zoom in" title="Zoom in">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5M8 10.5h5"/><path data-zoom-plus d="M10.5 8v5"/></svg>
+          </button>` : `<button type="button" class="book-tool" data-settings aria-label="Reading settings"
+            title="Reading settings" aria-expanded="false" aria-controls="reader-settings">Aa</button>`}
           <button type="button" class="book-tool" data-focus aria-label="Enter full view" title="Enter full view">
             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4H4v5m11-5h5v5M4 15v5h5m11-5v5h-5"/></svg>
           </button>
         </div>
       </div>
-      <section class="book-settings" id="reader-settings" aria-labelledby="reader-settings-title" hidden>
+      ${isPdf ? '' : `<section class="book-settings" id="reader-settings" aria-labelledby="reader-settings-title" hidden>
         <header>
           <h2 id="reader-settings-title" tabindex="-1">Reading settings</h2>
           <button type="button" class="book-tool" data-close-settings aria-label="Close reading settings">
@@ -108,15 +119,19 @@ export function renderReader(panel, book, activity, { title, focus }) {
             <label><input name="reader-color" type="radio" value="dark"><span>Dark</span></label>
           </div>
         </fieldset>
-      </section>
+      </section>`}
     </header>
     <section class="book-page" tabindex="0" aria-label="Book text">
       <div class="book-page-frame">
-        <p class="book-content"></p>
-        <div class="book-measure-frame" aria-hidden="true"><p class="book-measure"></p></div>
+        ${isPdf ? `<p class="book-pdf-status" role="status">Opening PDF…</p>
+          <div class="book-pdf-sheet" hidden>
+            <canvas role="img"></canvas><p class="visually-hidden" data-pdf-text></p>
+          </div>` : `<p class="book-content"></p>
+          <div class="book-measure-frame" aria-hidden="true"><p class="book-measure"></p></div>`}
       </div>
     </section>
     <footer class="book-footer">
+      ${book.originalName ? '<p class="book-mode-status" role="status"></p>' : ''}
       <p class="book-error" role="alert" hidden></p>
       <div class="book-progress-track" aria-hidden="true"><span></span></div>
       <div class="book-footer-row">
@@ -140,12 +155,11 @@ export function renderReader(panel, book, activity, { title, focus }) {
   const heading = toolbar.querySelector('h1');
   const settings = panel.querySelector('#reader-settings');
   const settingsButton = panel.querySelector('[data-settings]');
+  const modeButton = panel.querySelector('[data-reading-mode]');
   const focusButton = panel.querySelector('[data-focus]');
   const showControls = panel.querySelector('[data-show-controls]');
   const page = panel.querySelector('.book-page');
   const frame = panel.querySelector('.book-page-frame');
-  const content = panel.querySelector('.book-content');
-  const measure = panel.querySelector('.book-measure');
   const sectionLabel = panel.querySelector('[data-current-section]');
   const progress = panel.querySelector('.book-progress-track span');
   const error = panel.querySelector('.book-error');
@@ -153,15 +167,8 @@ export function renderReader(panel, book, activity, { title, focus }) {
   const next = panel.querySelector('[data-step="1"]');
   const finish = panel.querySelector('[data-finish-section]');
   const reading = { category: 'reading', id: `book:${book.id}`, topic: book.title };
-  let section = book.position;
-  let offset = book.offset ?? 0;
-  let starts;
-  let pageIndex;
-  let finished = false;
-  let savingProgress = false;
-
   heading.textContent = title;
-  page.setAttribute('aria-label', `Book text: ${title}`);
+  page.setAttribute('aria-label', `${isPdf ? 'Original PDF' : 'Book text'}: ${title}`);
 
   function toggleSettings(open, restoreFocus = false) {
     settings.hidden = !open;
@@ -171,16 +178,17 @@ export function renderReader(panel, book, activity, { title, focus }) {
   }
 
   function setFullView(full, moveFocus) {
-    toggleSettings(false);
+    if (settings) toggleSettings(false);
     toolbar.hidden = full;
     showControls.hidden = !full;
     if (moveFocus) (full ? page : focusButton).focus({ preventScroll: true });
   }
 
-  settingsButton.addEventListener('click', () => toggleSettings(settings.hidden, true));
+  settingsButton?.addEventListener('click', () => toggleSettings(settings.hidden, true));
+  modeButton?.addEventListener('click', () => changeMode(modeButton, panel.querySelector('.book-mode-status'), error));
   focusButton.addEventListener('click', () => setFullView(true, true));
   showControls.addEventListener('click', () => setFullView(false, true));
-  panel.addEventListener('click', (event) => {
+  if (!isPdf) panel.addEventListener('click', (event) => {
     if (!settings.hidden) {
       if (!settings.contains(event.target) && !settingsButton.contains(event.target)) toggleSettings(false);
       return;
@@ -188,17 +196,37 @@ export function renderReader(panel, book, activity, { title, focus }) {
     if (page.contains(event.target) && document.getSelection()?.isCollapsed) {
       setFullView(!toolbar.hidden, toolbar.contains(document.activeElement));
     }
-  });
+  }, { signal });
   panel.addEventListener('keydown', (event) => {
     if (event.key !== 'Escape') return;
-    if (!settings.hidden) toggleSettings(false, true);
+    if (settings && !settings.hidden) toggleSettings(false, true);
     else if (toolbar.hidden) setFullView(false, true);
-  });
+  }, { signal });
 
   function showError(message) {
     error.textContent = message;
     error.hidden = !message;
   }
+
+  if (focus) heading.focus({ preventScroll: true });
+  if (isPdf) {
+    renderPdfPages(panel, book, activity, {
+      page, frame, previous, next, finish, sectionLabel, progress, signal, reading, showError,
+    });
+    configurePageSwipe(page, () => panel.dataset.zoomed !== 'true', (step) => {
+      (step < 0 ? previous : next).click();
+    });
+    return;
+  }
+
+  const content = panel.querySelector('.book-content');
+  const measure = panel.querySelector('.book-measure');
+  let section = book.position;
+  let offset = book.offset ?? 0;
+  let starts;
+  let pageIndex;
+  let finished = false;
+  let savingProgress = false;
 
   function paginate(index) {
     const lineHeight = parseFloat(getComputedStyle(measure).lineHeight);
@@ -238,7 +266,7 @@ export function renderReader(panel, book, activity, { title, focus }) {
     reflow();
     if (document.fonts.status === 'loading') {
       document.fonts.ready.then(() => {
-        if (panel.isConnected) reflow();
+        if (!signal.aborted) reflow();
       });
     }
   }
@@ -250,7 +278,7 @@ export function renderReader(panel, book, activity, { title, focus }) {
   }
 
   async function turnPage(step, button) {
-    if (savingProgress) return;
+    if (savingProgress || modeButton?.disabled) return;
     let targetPage = pageIndex + step;
     let targetSection = section;
     let targetStarts = starts;
@@ -269,7 +297,7 @@ export function renderReader(panel, book, activity, { title, focus }) {
       const completed = section;
       section = targetSection;
       offset = targetOffset;
-      if (panel.isConnected) {
+      if (!signal.aborted) {
         starts = starts === oldStarts ? targetStarts : paginate(section);
         renderPage();
         if (button && (button.hidden || button.disabled)) page.focus({ preventScroll: true });
@@ -286,12 +314,37 @@ export function renderReader(panel, book, activity, { title, focus }) {
 
   previous.addEventListener('click', event => void turnPage(-1, event.currentTarget));
   next.addEventListener('click', event => void turnPage(1, event.currentTarget));
+  configurePageSwipe(page, () => settings.hidden && frame.scrollHeight <= frame.clientHeight + 1, turnPage);
+  finish.addEventListener('click', async () => {
+    if (savingProgress) return;
+    savingProgress = true;
+    finish.disabled = true;
+    showError('');
+    try {
+      await recordSection(section);
+      finished = true;
+      finish.textContent = 'Recorded';
+      if (!signal.aborted) page.focus({ preventScroll: true });
+    } catch {
+      finish.disabled = false;
+      showError('Could not update the activity report. Try again.');
+    } finally {
+      savingProgress = false;
+    }
+  });
+  configureAppearance(panel, toggleSettings, applyLayout);
+  applyLayout();
+  const viewport = new ResizeObserver(reflow);
+  viewport.observe(frame);
+  signal.addEventListener('abort', () => viewport.disconnect(), { once: true });
+  activity.foreground(reading, panel);
+}
 
+function configurePageSwipe(page, canSwipe, turnPage) {
   let swipe;
   page.addEventListener('touchstart', event => {
     swipe = undefined;
-    if (event.touches.length !== 1 || !settings.hidden ||
-        !document.getSelection()?.isCollapsed || frame.scrollHeight > frame.clientHeight + 1) return;
+    if (event.touches.length !== 1 || !canSwipe() || !document.getSelection()?.isCollapsed) return;
     const touch = event.touches[0];
     const { left, right, width } = page.getBoundingClientRect();
     const edgeWidth = Math.min(width / 4, 96);
@@ -323,30 +376,4 @@ export function renderReader(panel, book, activity, { title, focus }) {
     void turnPage(step);
   }, { passive: false });
   page.addEventListener('touchcancel', () => { swipe = undefined; }, { passive: true });
-  finish.addEventListener('click', async () => {
-    if (savingProgress) return;
-    savingProgress = true;
-    finish.disabled = true;
-    showError('');
-    try {
-      await recordSection(section);
-      finished = true;
-      finish.textContent = 'Recorded';
-      if (panel.isConnected) page.focus({ preventScroll: true });
-    } catch {
-      finish.disabled = false;
-      showError('Could not update the activity report. Try again.');
-    } finally {
-      savingProgress = false;
-    }
-  });
-  configureAppearance(panel, toggleSettings, applyLayout);
-  applyLayout();
-  const viewport = new ResizeObserver(() => {
-    if (panel.isConnected) reflow();
-    else viewport.disconnect();
-  });
-  viewport.observe(frame);
-  if (focus) heading.focus({ preventScroll: true });
-  activity.foreground(reading, panel);
 }
