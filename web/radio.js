@@ -1,5 +1,5 @@
 import { listenHeader } from './listen.js';
-import { escapeHtml } from './news.js';
+import { escapeHtml } from './html.js';
 import { radioStations, radioStreamUrl } from './radio-provider.js';
 import { radioRepository } from './radio-repository.js';
 

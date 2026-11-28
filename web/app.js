@@ -1,9 +1,10 @@
+import { escapeHtml } from './html.js';
 import { defaultBudget, ensurePlan, localDay, recentPlans, savePreferences, updateReading } from './planner.js';
 import { openRepository } from './repository.js';
 import { renderBooks } from './books.js';
 import { renderAssistantSettings } from './assistant.js';
 import { findSection, renderWorkspace, renderWorkspaceSettings, sectionPreview, workspaceEditRoute } from './workspace.js';
-import { escapeHtml, renderNews, renderNewsSettings, renderSavedNews, renderStory } from './news.js';
+import { renderNews, renderNewsSettings, renderSavedNews, renderStory } from './news.js';
 import { createPodcastPlayer } from './podcast-player.js';
 import { renderPodcasts } from './podcasts.js';
 import { listeningPage, renderMusic } from './listen.js';

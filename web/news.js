@@ -1,3 +1,4 @@
+import { escapeHtml } from './html.js';
 import { fetchArticle, fetchFeed, newsAffinity, newsPageSize, selectedFeeds, shortlist } from './news-provider.js';
 import { isCurrentPublisherLink } from './news-rss.js';
 import { isTuoitreStory } from './tuoitre.js';
@@ -12,10 +13,6 @@ const mainTopicIds = ['world', 'business', 'tech', 'sports', 'culture', 'science
 const storyDate = value => dateFormat.format(new Date(value.length === 10 ? value + 'T12:00:00' : value));
 const starIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 3 2.8 5.9 6.5.9-4.7 4.6 1.1 6.4-5.7-3-5.7 3 1.1-6.4-4.7-4.6 6.5-.9Z"/></svg>';
 const topicsIcon = '<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="5" cy="12" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="19" cy="12" r="1.7"/></svg>';
-
-export function escapeHtml(text) {
-  return String(text).replace(/[&<>"]/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[char]);
-}
 
 function backLink(route, title) {
   return `<a class="back-link" href="#${route}"><span class="arrow" aria-hidden="true"></span>${title}</a>`;

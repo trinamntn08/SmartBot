@@ -1,5 +1,5 @@
 import { activityCategories, summarizeActivity } from './activity.js';
-import { escapeHtml } from './news.js';
+import { escapeHtml } from './html.js';
 import { localDay } from './planner.js';
 import { hasNativePodcastPlayer, nativePodcast } from './podcast-native.js';
 
