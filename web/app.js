@@ -40,13 +40,7 @@ let busy = false;
 let activitySaveFailed = false;
 let loadActivity;
 let keepReadingPlanOpen = false;
-let stopMarkets;
-let stopNews;
-let stopPodcasts;
-let stopMusic;
-let stopRadio;
-let stopWorkspace;
-let stopBooks;
+let disposeView;
 
 async function recordActivity(entries) {
   if (!entries.length) return;
@@ -150,20 +144,9 @@ function progress() {
 
 function render(focusHeading = false) {
   loadActivity = undefined;
-  stopMarkets?.();
-  stopMarkets = undefined;
-  stopNews?.();
-  stopNews = undefined;
-  stopPodcasts?.();
-  stopPodcasts = undefined;
-  stopMusic?.();
-  stopMusic = undefined;
-  stopRadio?.();
-  stopRadio = undefined;
-  stopWorkspace?.();
-  stopWorkspace = undefined;
-  stopBooks?.();
-  stopBooks = undefined;
+  const dispose = disposeView;
+  disposeView = undefined;
+  dispose?.();
   track();
   if (focusHeading) window.scrollTo(0, 0);
   const {
@@ -183,7 +166,7 @@ function render(focusHeading = false) {
   }
 
   if (isLibrary) {
-    stopBooks = renderBooks(view, bookId, focusHeading, activity);
+    disposeView = renderBooks(view, bookId, focusHeading, activity);
     return;
   }
   if (storyUrl !== undefined) {
@@ -195,30 +178,30 @@ function render(focusHeading = false) {
     return;
   }
   if (page === 'news') {
-    stopNews = renderNews(view, repository.savedNews, focusHeading, track);
+    disposeView = renderNews(view, repository.savedNews, focusHeading, track);
     return;
   }
   if (page === 'podcasts') {
-    stopPodcasts = renderPodcasts(view, repository.podcasts, podcastPlayer, focusHeading);
+    disposeView = renderPodcasts(view, repository.podcasts, podcastPlayer, focusHeading);
     return;
   }
   if (page === 'tracks') {
-    stopMusic = renderMusic(view, spotifyPlayer, youtubePlayer, () => {
+    disposeView = renderMusic(view, spotifyPlayer, youtubePlayer, () => {
       podcastPlayer.pause();
       radioPlayer.close();
     }, focusHeading);
     return;
   }
   if (page === 'radio') {
-    stopRadio = renderRadio(view, radioPlayer, focusHeading);
+    disposeView = renderRadio(view, radioPlayer, focusHeading);
     return;
   }
   if (page === 'markets') {
-    stopMarkets = renderMarkets(view, focusHeading);
+    disposeView = renderMarkets(view, focusHeading);
     return;
   }
   if (page === 'workspace') {
-    stopWorkspace = renderWorkspace(view, focusHeading, editWorkspace);
+    disposeView = renderWorkspace(view, focusHeading, editWorkspace);
     return;
   }
   if (section) view.innerHTML = sectionPreview(section);

@@ -33,6 +33,8 @@ For timing comparisons, use the same viewport, Chromium version, profile data, a
 
 - November 28, 2026, route resolution. The shell now consumes a route descriptor. New cases cover saved and malformed stories, valid and unsafe book IDs, Workspace fallback and editing, and remembered Listen routing. All 39 web tests and diff checks passed. The first published browser slice also passed same-origin refresh with an old tab open, followed by offline reopening.
 
+- November 28, 2026, active screen cleanup. Replaced seven parallel cleanup slots with one disposer. It is cleared before invocation, leaving application-wide players under the shell. All 39 web tests, app syntax, and diff checks passed.
+
 ## Handoff
 
 Continue with the offline asset check and route split. Keep the original-PDF phone and live playback checks visible until device evidence is available.
