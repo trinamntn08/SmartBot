@@ -64,9 +64,33 @@ Apply the guidance to SmartBot's mobile-first layout and offline web app. Emil's
 
    Exit code `0` means the listing request succeeded. An empty listing can mean no entries are visible. Verify the folder ID against the Drive link and the account's folder access separately before relying on an empty result. A listing alone cannot confirm upload permission.
 
-If rclone cannot find the remote, check the exact `TYPE` key and remote name, then verify the token variable is present without displaying it. A token decoding error means the saved value needs to be checked for complete JSON. If Google returns HTTP `401`, reauthorize on Windows and replace the token value, then repeat the test in a fresh Cloud chat.
+If rclone cannot find the remote, check the exact `TYPE` key, the literal value `drive`, and the underscore in the remote name. If the token cannot be decoded, validate that the pasted value is the complete JSON object with a refresh token, with neither a wrapping string nor extra text. If the error is HTTP `401` or `invalid_grant`, reauthorize on Windows, replace the token value, and retry from a fresh Cloud chat. If the Cloud proxy denies HTTPS, check both allowed hosts and publish pending changes. A Google Drive `403` after successful authentication requires checking the account's access to the specific folder. Keep raw errors private if they contain credentials.
 
 [rclone browser authorization](https://rclone.org/remote_setup/) · [Codex Cloud environment variables](https://learn.chatgpt.com/docs/environments/cloud-environments#configure-environment-variables-and-network-secrets)
+
+## Build and upload the SmartBot APK on request
+
+Ask **Build the latest SmartBot APK and upload it to Drive**. Use the published SmartBot Cloud environment and the [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg). For an explicitly local or build-only request, use `bash scripts/build-apk.sh --build-only`.
+
+1. Complete the [one-time Drive setup](#connect-the-smartbot-apk-folder-in-google-drive). Reuse the configured token for later builds while it works. If you edit the settings, save the dialog, select **Save draft** if enabled, publish pending changes and verify in a fresh Cloud chat.
+2. Use a clean checkout of live `origin/main`, following [the source verification steps](#verify-main-before-generating-a-preview). Install the JDK and Android SDK versions from the [build prerequisites](../README.md#build-and-upload-an-apk-on-request). The verified toolchain uses JDK 17 or 21, SDK Platform 35 and Build-Tools 35.0.0. Set `JAVA_HOME` and `ANDROID_HOME` and keep the original signing key outside Git. If an update is intended, check the candidate package ID, signer and version code against the APK installed on the phone. [Android signing](https://developer.android.com/studio/publish/app-signing)
+3. Run `bash scripts/build-apk.sh` from the clean repository root. It verifies live `main`, checks Drive, builds and lints, verifies signature and alignment, then copies only the APK under a commit-and-content filename. Keep the APK path printed by the script and the exact uploaded filename. The script uses `smartbot_drive:` for the configured Cloud variables and supports `smartbot-drive:` from a local rclone config.
+
+For read-back verification on Linux, set `apk` to the APK built in this run and `filename` to the exact name in Drive. Keep the same filename when retrying a partially completed handoff.
+
+```bash
+set -euo pipefail
+folder_id='1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg'
+remote_file="smartbot_drive:${filename}"
+local_sha=$(sha256sum "$apk" | cut -d ' ' -f 1)
+remote_sha=$(rclone cat "$remote_file" --drive-root-folder-id "$folder_id" | sha256sum | cut -d ' ' -f 1)
+test "$local_sha" = "$remote_sha"
+rclone lsjson --stat "$remote_file" --drive-root-folder-id "$folder_id"
+```
+
+Compare the reported `Size` with `wc -c < "$apk"`, and use the returned Drive `ID` in `https://drive.google.com/file/d/FILE_ID/view`. This link uses the file's existing access settings. Keep those settings intact. If the exact file already exists with the matching hash, reuse its link. If the name exists with different content, stop before overwriting it. [rclone file metadata](https://rclone.org/commands/rclone_lsjson/)
+
+For a local config using the hyphenated remote, use `smartbot-drive:` in `remote_file`. Hand back the direct file link, version and source SHA. Report signature verification and Drive read-back, and disclose any signing change. If the upload fails, retain the verified APK for retry or local download. Keep the token, raw environment output, rclone configuration and signing secrets out of chat and logs.
 
 ## Session workflow
 

@@ -146,7 +146,7 @@ Open `android/` as a project if you prefer Android Studio. The [Android APK plan
 In Codex, ask **Build the SmartBot APK and upload it to Drive**. To run the same workflow yourself, use the repository root in a Bash environment on Linux, macOS, or WSL with its own JDK and Android SDK.
 
 1. Install a JDK 17 or 21, Android SDK Platform 35, Build Tools 35.0.0, and rclone. Set `JAVA_HOME` and `ANDROID_HOME` to the installed directories. For updates, reuse the original debug keystore in `ANDROID_USER_HOME` (usually `~/.android` if the variable is unset).
-2. In Codex Cloud, follow the [SmartBot Google Drive setup](docs/codex-setup.md#connect-the-smartbot-apk-folder-in-google-drive). For a local Bash build with a saved rclone config, create the legacy `smartbot-drive` remote with `rclone config`. Choose the `drive` scope and use an account that can add files to the folder. Keep the rclone configuration and keystore outside the repository.
+2. In Codex Cloud, follow the [SmartBot APK and Drive runbook](docs/codex-setup.md#build-and-upload-the-smartbot-apk-on-request). For a local Bash build with a saved rclone config, create the legacy `smartbot-drive` remote with `rclone config`. Choose the `drive` scope and use an account that can add files to the folder. Keep the rclone configuration and keystore outside the repository.
 3. Verify the clean checkout against live GitHub `main`, then run the script. [Preview verification steps](docs/codex-setup.md#verify-main-before-generating-a-preview)
 
 ```bash

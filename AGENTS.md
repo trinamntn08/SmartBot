@@ -36,4 +36,6 @@ SmartBot is a personal, mobile-first web app that suggests an editable 15–30 m
 
 ## Project-specific commands
 
+- For an APK request, use the [SmartBot APK build and Drive runbook](docs/codex-setup.md#build-and-upload-the-smartbot-apk-on-request). Verify the live source, signing, and uploaded file before returning a link.
+
 Browser preview, planner tests, and Android APK build commands are in [README.md](README.md). Codex setup checks are in the [Codex setup guide](docs/codex-setup.md#verification).
