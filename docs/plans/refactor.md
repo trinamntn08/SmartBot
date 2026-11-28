@@ -31,6 +31,8 @@ For timing comparisons, use the same viewport, Chromium version, profile data, a
 
 - November 28, 2026, offline asset check. The web test runs the real install handler, validates precache paths, and follows local HTML, CSS, and JS entry references. It checks the PDF worker and data files explicitly. All 36 web tests and diff checks passed.
 
+- November 28, 2026, route resolution. The shell now consumes a route descriptor. New cases cover saved and malformed stories, valid and unsafe book IDs, Workspace fallback and editing, and remembered Listen routing. All 39 web tests and diff checks passed. The first published browser slice also passed same-origin refresh with an old tab open, followed by offline reopening.
+
 ## Handoff
 
 Continue with the offline asset check and route split. Keep the original-PDF phone and live playback checks visible until device evidence is available.

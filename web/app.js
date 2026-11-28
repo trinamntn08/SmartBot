@@ -1,9 +1,10 @@
+import { resolveRoute } from './routes.js';
 import { escapeHtml } from './html.js';
 import { defaultBudget, ensurePlan, localDay, recentPlans, savePreferences, updateReading } from './planner.js';
 import { openRepository } from './repository.js';
 import { renderBooks } from './books.js';
 import { renderAssistantSettings } from './assistant.js';
-import { findSection, renderWorkspace, renderWorkspaceSettings, sectionPreview, workspaceEditRoute } from './workspace.js';
+import { renderWorkspace, renderWorkspaceSettings, sectionPreview } from './workspace.js';
 import { renderNews, renderNewsSettings, renderSavedNews, renderStory } from './news.js';
 import { createPodcastPlayer } from './podcast-player.js';
 import { renderPodcasts } from './podcasts.js';
@@ -165,20 +166,15 @@ function render(focusHeading = false) {
   stopBooks = undefined;
   track();
   if (focusHeading) window.scrollTo(0, 0);
-  const route = location.hash.slice(1);
-  const bookId = Number(/^book=([1-9]\d*)$/.exec(route)?.[1]);
-  const isLibrary = route === 'books' || Number.isSafeInteger(bookId);
-  const isStory = route.startsWith('story=') || route.startsWith('saved-story=');
-  const section = findSection(isStory || route === 'saved-news' ? 'news' : route);
-  const listenPage = listeningPage(route);
-  const appPage = ['today', 'activities', 'progress', 'settings'].includes(route);
-  const page = isLibrary ? 'books' : listenPage ?? section?.id ?? (appPage ? route : 'workspace');
+  const {
+    page, section, listenPage, isLibrary, bookId, storyUrl, fromSaved, isSavedNews, editWorkspace,
+  } = resolveRoute(location.hash, listeningPage);
   view.dataset.page = page;
   podcastPlayer.setExpanded(page === 'podcasts');
   spotifyPlayer.setExpanded(page === 'tracks');
   youtubePlayer.setExpanded(page === 'tracks');
   marketRepository.setOpen(page === 'markets');
-  document.body.classList.toggle('reading-book', Number.isSafeInteger(bookId));
+  document.body.classList.toggle('reading-book', bookId !== undefined);
   nav.hidden = false;
   for (const link of navLinks) {
     link.hidden = !routine.settings && (link.hash === '#activities' || (link.hash === '#progress' && !Object.keys(routine.plans).length));
@@ -190,13 +186,11 @@ function render(focusHeading = false) {
     stopBooks = renderBooks(view, bookId, focusHeading, activity);
     return;
   }
-  if (isStory) {
-    let url;
-    try { url = decodeURIComponent(route.slice(route.indexOf('=') + 1)); } catch { url = ''; }
-    renderStory(view, repository.savedNews, routine.plans, url, route.startsWith('saved-story='), focusHeading, track);
+  if (storyUrl !== undefined) {
+    renderStory(view, repository.savedNews, routine.plans, storyUrl, fromSaved, focusHeading, track);
     return;
   }
-  if (route === 'saved-news') {
+  if (isSavedNews) {
     renderSavedNews(view, repository.savedNews, focusHeading, track);
     return;
   }
@@ -224,7 +218,7 @@ function render(focusHeading = false) {
     return;
   }
   if (page === 'workspace') {
-    stopWorkspace = renderWorkspace(view, focusHeading, route === workspaceEditRoute);
+    stopWorkspace = renderWorkspace(view, focusHeading, editWorkspace);
     return;
   }
   if (section) view.innerHTML = sectionPreview(section);
