@@ -8,7 +8,8 @@ import { renderWorkspace, renderWorkspaceSettings, sectionPreview } from './work
 import { renderNews, renderNewsSettings, renderSavedNews, renderStory } from './news.js';
 import { createPodcastPlayer } from './podcast-player.js';
 import { renderPodcasts } from './podcasts.js';
-import { listeningPage, renderMusic } from './listen.js';
+import { listeningPage } from './listen-header.js';
+import { renderMusic } from './listen.js';
 import { createSpotifyPlayer } from './spotify-player.js';
 import { createYouTubePlayer } from './youtube-player.js';
 import { createRadioPlayer } from './radio-player.js';

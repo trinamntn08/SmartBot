@@ -2,10 +2,6 @@ import { createYouTubeShelves } from './youtube-shelves.js';
 
 const approvalKey = 'smartbot-youtube-enabled';
 const android = location.origin === 'https://appassets.androidplatform.net';
-export const listenSearchIcon = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
-  stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
-  <circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/>
-</svg>`;
 
 let enabled = false;
 

@@ -2,7 +2,7 @@ importScripts('./vendor/pdfjs/cache-files.js');
 
 // The local preview fingerprints the web files. Bump the fallback for static hosts.
 const cachePrefix = `smartbot:${self.registration.scope}:`;
-const cacheName = `${cachePrefix}${self.smartBotPreviewRevision ?? 'v93'}`;
+const cacheName = `${cachePrefix}${self.smartBotPreviewRevision ?? 'v94'}`;
 const files = [
   'index.html', 'appearance.js', 'appearance.css', 'styles.css', 'app.js', 'routes.js', 'html.js', 'planner.js', 'repository.js',
   'today.css', 'today.js', 'activity.js', 'activity-repository.js',
@@ -14,7 +14,7 @@ const files = [
   'text-book.js', 'pdf-book.js', 'pdf-reader.js', 'epub-book.js',
   'vendor/pdfjs/pdf.min.js', 'vendor/pdfjs/pdf.worker.min.js', 'vendor/jszip/jszip.min.js', ...pdfDataFiles,
   'news.js', 'news-provider.js', 'news-repository.js', 'news-preferences.js', 'news-rss.js', 'tuoitre.js',
-  'listen.js', 'spotify-player.js', 'youtube-player.js', 'youtube-search.js', 'youtube-shelves.js',
+  'listen.js', 'listen-header.js', 'spotify-player.js', 'youtube-player.js', 'youtube-search.js', 'youtube-shelves.js',
   'radio.js', 'radio-player.js', 'radio-provider.js', 'radio-repository.js',
   'assets/youtube-logo.svg', 'assets/youtube-logo-dark.svg',
   'podcasts.js', 'podcast-native.js', 'podcast-provider.js', 'podcast-rss.js', 'podcast-repository.js', 'podcast-player.js',

@@ -1,6 +1,6 @@
 import { hasNativePodcastPlayer, nativePodcast } from './podcast-native.js';
 import { franceinfo, loadPodcast, searchPodcasts } from './podcast-provider.js';
-import { listenHeader } from './listen.js';
+import { listenHeader } from './listen-header.js';
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
