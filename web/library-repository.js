@@ -24,11 +24,6 @@ export function lastOpenedBookId() {
   } catch { /* The library is still available. */ }
 }
 
-export function resumeBookRoute() {
-  const id = lastOpenedBookId();
-  return id ? `#book=${id}` : '#books';
-}
-
 function openLibrary() {
   if (!connection) {
     connection = new Promise((resolve, reject) => {

@@ -45,6 +45,8 @@ For timing comparisons, use the same viewport, Chromium version, profile data, a
 
 - November 28, 2026, Android request router. Both WebView and service-worker interceptors now use AppAssetRouter. MainActivity retains navigation, file picking, and bridges. Moved request logic, app origin, and asset paths were checked against the baseline. Java 17 targeting compilation with warnings treated as errors and diff checks passed. The APK, lint, and runtime checks follow on the published checkout.
 
+- November 28, 2026, cleanup. Removed the unused resumeBookRoute wrapper after a fresh caller search and kept the last-opened book behavior. Expanded the asset test to cover quoted CSS imports. All 41 web tests and diff checks passed.
+
 ## Handoff
 
 Continue with the offline asset check and route split. Keep the original-PDF phone and live playback checks visible until device evidence is available.

@@ -56,7 +56,10 @@ test('the service worker precaches the app entry, its local dependencies, and PD
     if (path.endsWith('.html')) {
       references = source.matchAll(/<(?:script|link)\b[^>]*?\b(?:src|href)=["'](\.\.?\/[^"']+)["']/g);
     } else if (path.endsWith('.css')) {
-      references = source.matchAll(/url\(\s*["']?(\.\.?\/[^"'\s)]+)["']?\s*\)/g);
+      references = [
+        ...source.matchAll(/url\(\s*["']?(\.\.?\/[^"'\s)]+)["']?\s*\)/g),
+        ...source.matchAll(/@import\s+["'](\.\.?\/[^"']+)["']/g),
+      ];
     } else {
       references = source.matchAll(/\b(?:from\s+|import\s*(?:\(\s*)?)["'](\.\.?\/[^"']+)["']/g);
     }
