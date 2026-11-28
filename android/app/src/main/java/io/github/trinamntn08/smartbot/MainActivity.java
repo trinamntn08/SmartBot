@@ -31,22 +31,19 @@ import androidx.webkit.WebViewFeature;
 import org.json.JSONException;
 import org.json.JSONObject;
 
-import java.io.ByteArrayInputStream;
 import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
-import java.nio.charset.StandardCharsets;
 import java.util.Collections;
 
 public final class MainActivity extends Activity {
     private static final int OPEN_BOOK = 1;
     private static final int SAVE_BOOK = 2;
     private static final int MAX_EXPORT_MESSAGE_LENGTH = 300 * 1024;
-    private static final String ASSET_PATH = "/assets/";
     private static final String APP_ORIGIN = "https://" + WebViewAssetLoader.DEFAULT_DOMAIN;
-    private static final String APP_URL = APP_ORIGIN + ASSET_PATH + "index.html";
+    private static final String APP_URL = APP_ORIGIN + AppAssetRouter.ASSET_PATH + "index.html";
 
     private WebView webView;
     private PodcastBridge podcasts;
@@ -73,14 +70,15 @@ public final class MainActivity extends Activity {
         }
 
         WebViewAssetLoader assetLoader = new WebViewAssetLoader.Builder()
-                .addPathHandler(ASSET_PATH, new WebViewAssetLoader.AssetsPathHandler(getApplicationContext()))
+                .addPathHandler(AppAssetRouter.ASSET_PATH,
+                        new WebViewAssetLoader.AssetsPathHandler(getApplicationContext()))
                 .build();
         NewsFeed newsFeed = new NewsFeed(getAssets());
-        YouTubeSearch youtubeSearch = new YouTubeSearch(this);
+        AppAssetRouter appAssets = new AppAssetRouter(assetLoader, newsFeed, new YouTubeSearch(this));
         ServiceWorkerController.getInstance().setServiceWorkerClient(new ServiceWorkerClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebResourceRequest request) {
-                return appAsset(assetLoader, newsFeed, youtubeSearch, request);
+                return appAssets.intercept(request);
             }
         });
 
@@ -110,13 +108,13 @@ public final class MainActivity extends Activity {
         webView.setWebViewClient(new WebViewClient() {
             @Override
             public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
-                return appAsset(assetLoader, newsFeed, youtubeSearch, request);
+                return appAssets.intercept(request);
             }
 
             @Override
             public boolean shouldOverrideUrlLoading(WebView view, WebResourceRequest request) {
                 Uri uri = request.getUrl();
-                if (isAppAsset(uri)) return false;
+                if (AppAssetRouter.isAppAsset(uri)) return false;
                 if (!request.isForMainFrame() && (isSpotifyPlaylistEmbed(uri) || isYouTubeEmbed(uri))) return false;
                 boolean musicService = uri.getPort() == -1 && uri.getUserInfo() == null && isMusicService(uri.getHost());
                 if (request.isForMainFrame() && request.hasGesture() && "https".equals(uri.getScheme())
@@ -170,16 +168,6 @@ public final class MainActivity extends Activity {
         return ("www.youtube.com".equals(host) && ("/watch".equals(path) || "/t/terms".equals(path)))
                 || ("policies.google.com".equals(host) && "/privacy".equals(path))
                 || ("console.cloud.google.com".equals(host) && "/apis/credentials".equals(path));
-    }
-
-    private static boolean isYouTubeResource(Uri uri) {
-        String host = uri.getHost();
-        return "https".equals(uri.getScheme()) && uri.getUserInfo() == null && uri.getPort() == -1
-                && host != null && ("www.youtube.com".equals(host) || host.endsWith(".googlevideo.com")
-                        || host.endsWith(".ytimg.com") || host.endsWith(".ggpht.com")
-                        || "www.gstatic.com".equals(host) || "fonts.gstatic.com".equals(host)
-                        || "jnn-pa.googleapis.com".equals(host) || "www.google.com".equals(host)
-                        || "googleads.g.doubleclick.net".equals(host) || "static.doubleclick.net".equals(host));
     }
 
     @Override
@@ -310,13 +298,6 @@ public final class MainActivity extends Activity {
         callback.onReceiveValue(readable ? new Uri[]{file} : null);
     }
 
-    private static boolean isAppAsset(Uri uri) {
-        String path = uri.getPath();
-        return "https".equals(uri.getScheme())
-                && WebViewAssetLoader.DEFAULT_DOMAIN.equals(uri.getAuthority())
-                && path != null && path.startsWith(ASSET_PATH);
-    }
-
     private static boolean isPublisher(String host) {
         return "www.canada.ca".equals(host) || "science.nasa.gov".equals(host)
                 || "www.nasa.gov".equals(host) || "tuoitre.vn".equals(host);
@@ -337,57 +318,6 @@ public final class MainActivity extends Activity {
                 || ("live.euronext.com".equals(uri.getAuthority()) && path != null
                     && path.matches("/en/product/(equities|indices)/[A-Z]{2}[A-Z0-9]{9}[0-9]-(XPAR|XAMS|XBRU|XLIS)"))
                 || "www.alphavantage.co".equals(uri.getAuthority());
-    }
-
-    private static boolean isRadioFranceStream(Uri uri) {
-        if (!"https".equals(uri.getScheme()) || !"icecast.radiofrance.fr".equals(uri.getEncodedAuthority())
-                || uri.getEncodedQuery() != null || uri.getEncodedFragment() != null) return false;
-        String path = uri.getEncodedPath();
-        return "/franceinfo-midfi.mp3".equals(path) || "/franceinter-midfi.mp3".equals(path)
-                || "/franceculture-midfi.mp3".equals(path);
-    }
-
-    private static WebResourceResponse appAsset(WebViewAssetLoader assetLoader, NewsFeed newsFeed, YouTubeSearch youtubeSearch,
-            WebResourceRequest request) {
-        Uri uri = request.getUrl();
-        if (!isAppAsset(uri)) {
-            if (PodcastDiscovery.isHostedRequest(uri) || isYouTubeResource(uri)
-                    || ("GET".equals(request.getMethod()) && isRadioFranceStream(uri))) return null;
-            String host = uri.getAuthority();
-            if ("https".equals(uri.getScheme()) && ("www.canada.ca".equals(host) || "www.nasa.gov".equals(host)
-                    || "science.nasa.gov".equals(host))) return null;
-            return new WebResourceResponse("text/plain", "UTF-8", 403, "Forbidden",
-                    Collections.emptyMap(), new ByteArrayInputStream(new byte[0]));
-        }
-        String youtubePath = ASSET_PATH + "api/youtube";
-        if (youtubePath.equals(uri.getPath())) return youtubeSearch.read("", request);
-        if ((youtubePath + "/search").equals(uri.getPath())) return youtubeSearch.read("search", request);
-        if ((youtubePath + "/chart").equals(uri.getPath())) return youtubeSearch.read("chart", request);
-        if ((ASSET_PATH + "api/markets/archive").equals(uri.getPath())) return MarketFeed.read(request);
-        if ((ASSET_PATH + "api/markets/crypto").equals(uri.getPath())) return MarketFeed.crypto(request);
-        if ((ASSET_PATH + "api/markets/vietnam").equals(uri.getPath())) return MarketFeed.vietnam(request);
-        if ((ASSET_PATH + "api/markets/euronext").equals(uri.getPath())) return MarketFeed.euronext(request);
-        String podcastPath = ASSET_PATH + "api/podcasts/";
-        if (uri.getEncodedPath().startsWith(podcastPath)) {
-            return PodcastDiscovery.read(uri.getEncodedPath().substring(podcastPath.length()), request);
-        }
-        String feedPrefix = ASSET_PATH + "api/news/";
-        if (uri.getEncodedPath().startsWith(feedPrefix)) {
-            String id = uri.getEncodedQuery() == null ? uri.getEncodedPath().substring(feedPrefix.length()) : null;
-            return newsFeed.readPublisher(id);
-        }
-        String tuoitrePrefix = ASSET_PATH + "api/tuoitre/";
-        if (uri.getPath().startsWith(tuoitrePrefix)) {
-            return NewsFeed.readTuoitre(uri.getPath().substring(tuoitrePrefix.length()));
-        }
-        if ((ASSET_PATH + "sw.js").equals(uri.getPath())) {
-            // The APK already supplies these files offline. Avoid caching them across APK updates.
-            byte[] body = "// SmartBot's Android assets are bundled with the app."
-                    .getBytes(StandardCharsets.UTF_8);
-            return new WebResourceResponse("text/javascript", "UTF-8", 200, "OK",
-                    Collections.singletonMap("Cache-Control", "no-store"), new ByteArrayInputStream(body));
-        }
-        return assetLoader.shouldInterceptRequest(uri);
     }
 
     @Override
