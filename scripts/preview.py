@@ -17,7 +17,8 @@ import webbrowser
 from assistant_api import (
     AssistantError, MAX_AUDIO, MAX_JSON, ask, configured_providers, transcribe, validated_messages,
 )
-from market_api import MarketError, crypto_history, daily_prices, euronext_history, market_archive, vietnam_history
+from market_api import MarketError
+from market_response import MARKET_PATHS, market_response
 from youtube_api import YouTubeError, key_status, popular_music, search_music, update_key
 
 
@@ -26,11 +27,6 @@ PORT = 8000
 WEB_ROOT = Path(__file__).resolve().parents[1] / "web"
 API = "/api/assistant"
 YOUTUBE_API = "/api/youtube"
-MARKET_API = "/api/markets/daily"
-MARKET_ARCHIVE_API = "/api/markets/archive"
-MARKET_CRYPTO_API = "/api/markets/crypto"
-MARKET_VIETNAM_API = "/api/markets/vietnam"
-MARKET_EURONEXT_API = "/api/markets/euronext"
 REFRESH = "/refresh"
 REFRESH_PAGE = Path(__file__).with_name("preview-refresh.html")
 WORKER = "/sw.js"
@@ -116,9 +112,13 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         return host in {f"localhost:{port}", f"127.0.0.1:{port}"} and origin in (None, f"http://{host}")
 
     def send_json(self, status, payload):
-        body = json.dumps(payload).encode()
+        self.send_body(status, json.dumps(payload).encode(), "application/json")
+
+    def send_body(self, status, body, content_type, extra_headers=()):
         self.send_response(status)
-        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Type", content_type)
+        for header, value in extra_headers:
+            self.send_header(header, value)
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
         self.end_headers()
@@ -149,11 +149,16 @@ class PreviewHandler(SimpleHTTPRequestHandler):
             else:
                 self.send_json(200, result)
             return
-        if path in (MARKET_ARCHIVE_API, MARKET_CRYPTO_API, MARKET_VIETNAM_API, MARKET_EURONEXT_API, MARKET_API):
+        if path in MARKET_PATHS:
             if not self.local_request() or self.headers.get("X-SmartBot-Market") != "daily":
                 self.send_json(403, {"error": "Open SmartBot using its local preview address."})
                 return
-            self.serve_market(path, parse_qs(query, keep_blank_values=True))
+            try:
+                response = market_response(path, query)
+            except MarketError as error:
+                self.send_json(error.status, {"error": str(error)})
+            else:
+                self.send_body(response.status, response.body, response.content_type, response.headers)
             return
         if self.path != API:
             super().do_GET()
@@ -164,40 +169,6 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         self.send_json(200, {"providers": [
             {"id": provider.id, "label": provider.label} for provider in configured_providers().values()
         ]})
-
-    def serve_market(self, path, query):
-        def parameter(name):
-            values = query.get(name, [])
-            return values[0] if len(values) == 1 else ""
-
-        try:
-            if path == MARKET_API:
-                self.send_json(200, daily_prices(parameter("symbol")))
-                return
-            if path == MARKET_CRYPTO_API:
-                body, content_type = crypto_history(parameter("symbol"), parameter("source"))
-                status, extra_headers = 200, {}
-            elif path == MARKET_VIETNAM_API:
-                body, content_type = vietnam_history(parameter("symbol")), "application/json"
-                status, extra_headers = 200, {}
-            elif path == MARKET_EURONEXT_API:
-                body, content_type = euronext_history(parameter("symbol")), "application/json"
-                status, extra_headers = 200, {}
-            else:
-                body, content_range, etag = market_archive(parameter("start"), parameter("end"))
-                content_type = "application/octet-stream"
-                status, extra_headers = 206, {"Content-Range": content_range, "ETag": etag}
-        except MarketError as error:
-            self.send_json(error.status, {"error": str(error)})
-            return
-        self.send_response(status)
-        self.send_header("Content-Type", content_type)
-        for header, value in extra_headers.items():
-            self.send_header(header, value)
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
-        self.wfile.write(body)
 
     def read_body(self, max_size):
         length = self.headers.get("Content-Length", "")

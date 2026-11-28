@@ -295,7 +295,10 @@ class PreviewTests(unittest.TestCase):
             headers = {"X-SmartBot-Market": "daily"}
             try:
                 with patch("market_api.urlopen") as upstream:
+                    cross_origin = Request(url + "start=0&end=3", headers={**headers, "Origin": "https://example.org"})
                     for invalid, status in ((url + "start=0&end=3", 403),
+                                            (cross_origin, 403),
+                                            (Request(url + "start=0&start=&end=3", headers=headers), 400),
                                             (Request(url + "start=0&end=99999999", headers=headers), 400)):
                         with self.assertRaises(HTTPError) as error:
                             urlopen(invalid, timeout=2)
@@ -309,6 +312,9 @@ class PreviewTests(unittest.TestCase):
                     request = Request(url + "start=0&end=3", headers=headers)
                     with urlopen(request, timeout=2) as result:
                         self.assertEqual(result.status, 206)
+                        self.assertEqual(result.headers["Content-Type"], "application/octet-stream")
+                        self.assertEqual(result.headers["Content-Length"], "4")
+                        self.assertEqual(result.headers["Cache-Control"], "no-store")
                         self.assertEqual(result.headers["Content-Range"], "bytes 0-3/100")
                         self.assertEqual(result.headers["ETag"], '"archive-revision"')
                         self.assertEqual(result.read(), b"PAR1")
@@ -319,7 +325,11 @@ class PreviewTests(unittest.TestCase):
                     response.status = 200
                     with self.assertRaises(HTTPError) as error:
                         urlopen(request, timeout=2)
-                    self.assertEqual(error.exception.code, 502)
+                    with error.exception as result:
+                        self.assertEqual(result.code, 502)
+                        self.assertEqual(result.headers["Content-Type"], "application/json")
+                        self.assertEqual(result.headers["Cache-Control"], "no-store")
+                        self.assertEqual(json.load(result), {"error": "Daily closing prices could not be downloaded."})
             finally:
                 server.shutdown()
                 thread.join()

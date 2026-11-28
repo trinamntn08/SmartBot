@@ -41,6 +41,8 @@ For timing comparisons, use the same viewport, Chromium version, profile data, a
 
 - November 28, 2026, Assistant CSS. Moved Assistant rules into a linked and precached stylesheet in the same cascade position. All 41 web tests and diff checks passed. Chromium computed styles and layout matched the baseline across 40 static fixture cases covering viewport, color mode, forced colors, and launcher and composer states.
 
+- November 28, 2026, Python Markets responses. Moved parameter parsing and response assembly into market_response.py. PreviewHandler retains request checks and HTTP writing. The archive test covers duplicate parameters, origin checks, content/range headers, and upstream errors. Fifteen Python tests passed with the Windows-only DPAPI test skipped. Diff checks passed.
+
 ## Handoff
 
 Continue with the offline asset check and route split. Keep the original-PDF phone and live playback checks visible until device evidence is available.
