@@ -71,3 +71,11 @@ test('local day and seven-day history follow calendar dates across zones', () =>
   }
   assert.deepEqual(recentPlans(routine, date).map((plan) => plan.date), ['2026-11-22', '2026-11-16']);
 });
+
+test('calendar formatting follows timezone changes and survives an invalid timezone', () => {
+  const instant = new Date('2026-11-22T23:55:00Z');
+  assert.deepEqual(localDay(instant, 'Europe/Paris'), { date: '2026-11-23', timeZone: 'Europe/Paris' });
+  assert.deepEqual(localDay(instant, 'America/New_York'), { date: '2026-11-22', timeZone: 'America/New_York' });
+  assert.throws(() => localDay(instant, 'Invalid/Zone'), RangeError);
+  assert.deepEqual(localDay(instant, 'Europe/Paris'), { date: '2026-11-23', timeZone: 'Europe/Paris' });
+});

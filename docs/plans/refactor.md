@@ -35,6 +35,8 @@ For timing comparisons, use the same viewport, Chromium version, profile data, a
 
 - November 28, 2026, active screen cleanup. Replaced seven parallel cleanup slots with one disposer. It is cleared before invocation, leaving application-wide players under the shell. All 39 web tests, app syntax, and diff checks passed.
 
+- November 28, 2026, calendar formatting. Reused the last date formatter, while still resolving the current device timezone for each default-zone call. In Chromium 156, nine alternating 1,000-call samples with warmup measured medians of 136.7 → 71.8 ms for the default zone and 60.6 → 12.5 ms for an explicit zone. This isolates date work, not total launch. Tests cover alternating zones, midnight, and an invalid zone. All 40 web tests and diff checks passed.
+
 ## Handoff
 
 Continue with the offline asset check and route split. Keep the original-PDF phone and live playback checks visible until device evidence is available.

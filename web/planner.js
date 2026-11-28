@@ -1,10 +1,18 @@
 export const defaultBudget = 25;
 
+let calendarFormatter;
+let calendarTimeZone;
+
 export function localDay(now = new Date(), timeZone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
-  const parts = new Intl.DateTimeFormat('en', {
-    calendar: 'iso8601', numberingSystem: 'latn', timeZone,
-    year: 'numeric', month: '2-digit', day: '2-digit',
-  }).formatToParts(now);
+  // Resolve the current system zone each time so a device setting change takes effect.
+  if (!calendarFormatter || calendarTimeZone !== timeZone) {
+    calendarFormatter = new Intl.DateTimeFormat('en', {
+      calendar: 'iso8601', numberingSystem: 'latn', timeZone,
+      year: 'numeric', month: '2-digit', day: 'numeric',
+    });
+    calendarTimeZone = timeZone;
+  }
+  const parts = calendarFormatter.formatToParts(now);
   const { year, month, day } = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
   return { date: `${year}-${month}-${day}`, timeZone };
 }
