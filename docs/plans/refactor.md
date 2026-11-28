@@ -39,6 +39,8 @@ For timing comparisons, use the same viewport, Chromium version, profile data, a
 
 - November 28, 2026, Listen header. Music, Radio and Podcasts share the header and the tab-preference contract. Tab URLs, the Android notification alias, and storage behavior are covered. All 41 web and eight podcast-service tests and diff checks passed.
 
+- November 28, 2026, Assistant CSS. Moved Assistant rules into a linked and precached stylesheet in the same cascade position. All 41 web tests and diff checks passed. Chromium computed styles and layout matched the baseline across 40 static fixture cases covering viewport, color mode, forced colors, and launcher and composer states.
+
 ## Handoff
 
 Continue with the offline asset check and route split. Keep the original-PDF phone and live playback checks visible until device evidence is available.
