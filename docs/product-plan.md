@@ -118,43 +118,61 @@ The first planner uses rules you can understand and adjust. Future calendar avai
 
 ### Mobile web and native options
 
-Start with a static web app using HTML, CSS, and JavaScript modules. Store routine data in IndexedDB through a repository. Cache the app shell with a service worker so it can reopen offline after a successful first load. Separate the planner from the browser interface and keep provider responses behind adapters. The responsive layout serves both phone and desktop widths.
+SmartBot ships HTML, CSS, and native JavaScript modules. The browser opens `web/index.html` from a static host or the loopback Python preview. The Android APK bundles the same tree and opens it at `https://appassets.androidplatform.net/assets/index.html` through WebView. Browser and Android installations each keep their own local progress. [Browser preview](../README.md#browser-preview) · [Android installation](../README.md#install-on-android)
 
-A debug Android package bundles the web files for phone testing. Its WebView loads the packaged app offline and stores progress independently of the browser preview. See the [APK setup](../README.md#install-on-android).
+Browser offline access starts after the service worker has cached the required assets. The Python preview fingerprints the web tree and its `/refresh` page waits for worker activation. Static hosting uses the fallback cache version in `web/sw.js`. Android answers the worker URL with a no-op script and loads web assets from the APK. Keep the browser origin and the Android WebView origin stable across updates to retain local data. [Offline asset decision](decisions/offline-assets.md)
 
-Evaluate installability and reminders during the pilot. The [original Android slice](plans/first-android-slice.md) remains a reference if a native Android build or launcher widget becomes useful. Use shared data contracts and planner tests if a second client is built.
-
-If cross-device access becomes useful, start with routine settings and completions, with explicit conflict handling and local changes queued while offline. Choose a backend when the synchronization and account requirements are clear.
+The [original Android slice](plans/first-android-slice.md) is a reference for a future native interface or launcher widget. Evaluate reminders and cross-device access in the pilot. If synchronization is needed, start with routine settings and completions, with explicit conflict handling and local changes queued while offline.
 
 ### Application boundaries
 
-| Package | Owns |
+```mermaid
+flowchart LR
+    Entry["Browser HTML or Android WebView"] --> Shell["App shell and hash routes"]
+    Shell --> Features["Feature UI"]
+    Shell --> Players["App-wide players"]
+    Features --> Domain["Planner and activity logic"]
+    Features --> Repos["Feature repositories"]
+    Players --> Repos
+    Repos --> BrowserData["IndexedDB and local storage"]
+    Features --> Providers["Feature provider adapters"]
+    Providers --> Preview["Python preview APIs"]
+    Providers --> Catalog["Local or hosted Node service"]
+    Providers --> Router["Android asset and API router"]
+    Players --> Native["Android playback bridge and Media3"]
+    Native --> NativeData["Native playback preferences"]
+```
+
+| Entry point or module | Ownership |
 | --- | --- |
-| `planner` | Plan generation, time estimates, statuses, shortening, ordering, and daily rollover. Depends on small activity contracts and an injected clock. |
-| `activities` | Activity registration, shared actions, and feature packages for news, books, vocabulary, and simple one-off items. Each feature owns its own configuration and completion details. |
-| Repository | IndexedDB records and schema versions. Applies plan edits and completions transactionally. |
-| Web interface | Setup, Today, Activities, and Progress. Reads through the repository and calls the planner for plan changes. |
-| Assistant backend | Calls OpenAI with the submitted question and any chosen context. Holds credentials and applies access and request limits. |
-| Native widget, if added | Launcher layouts and actions that use the same plan and completion rules as the app. |
-| `integrations` | Provider adapters as needed, including news feeds and optional future availability, link, or import adapters. Maps provider responses to app-owned records. |
+| [`web/index.html`](../web/index.html), [`web/app.js`](../web/app.js), [`web/routes.js`](../web/routes.js) | Boot, hash resolution, route mounting and focus, one active screen disposer, and app-wide player lifetime. |
+| `web/*` feature modules and styles | Today, Books, News, Listen, Markets, Workspace, and Assistant own their screens. Listen's shared header and tab key live in [`listen-header.js`](../web/listen-header.js). Shared HTML escaping lives in [`html.js`](../web/html.js). |
+| [`planner.js`](../web/planner.js), [`activity.js`](../web/activity.js), `*-repository.js` | Daily plan and activity rules, persisted records, and transaction boundaries. Planner rules can run without the DOM. |
+| [`scripts/preview.py`](../scripts/preview.py), sibling API modules, and [`market_response.py`](../scripts/market_response.py) | Loopback serving and HTTP dispatch. Feature API code handles provider calls, and the Markets response module maps request parameters and results at the preview boundary. |
+| [`podcast-service/handlers.mjs`](../podcast-service/handlers.mjs) | HTTP handlers shared by the local Node server and hosted functions. The catalog and YouTube modules handle their respective provider formats. |
+| Android [`MainActivity`](../android/app/src/main/java/io/github/trinamntn08/smartbot/MainActivity.java) and [`AppAssetRouter`](../android/app/src/main/java/io/github/trinamntn08/smartbot/AppAssetRouter.java) | The activity owns navigation, the WebView lifecycle, file picking and bridge registration. Both interceptors delegate asset and provider requests to the router. The podcast playback service and book OCR bridge own their native operations. |
+
+Feature renderers read and write through their repositories and request external data through their provider adapters. The shell can mount a screen and call the cleanup function it returns. Players are owned by the shell so normal screen transitions can keep listening active.
 
 ### How to add an activity
 
-An activity registers a stable type ID, label, configuration, scheduling inputs, default and optional short duration, and a route to start it. Its feature handles any activity-specific data. The planner consumes common candidates, the widget uses common labels and states, and history reads a common completion record. A simple new activity such as **Walk for 10 minutes** should require registration and a completion screen or reuse of the simple-item screen. A richer activity such as **Listen to a podcast** can add its own feed and episode progress while using the same Today and widget logic. Keep type IDs stable and store the earlier item label and duration with history so disabled or renamed activities remain readable.
+Add a feature renderer and route to `web/routes.js` and `web/app.js` as needed. A Workspace card is defined in `web/workspace.js`. If the screen creates requests, listeners, or timers, return cleanup to the shell and test navigating away while work is pending. Keep provider-specific parsing alongside existing provider adapters. Put new persisted state behind the feature repository, preserve earlier records, and add new browser assets to `web/sw.js`. Use [Development](../README.md#development) for the affected checks.
+
+The broader scheduling roadmap includes a shared activity registry with stable type IDs, defaults, short variants, and completion actions. A future widget would use the same stored plan and completion rules as Today. Retain meaningful labels and duration in history so renamed or disabled activities remain readable.
 
 ### Local data and resilience
 
-| Record | Main fields and behavior |
+| Store | Current data |
 | --- | --- |
-| Activity settings | Stable activity ID, type ID, enabled flag, weekdays, order, duration, and per-feature options. |
-| Daily plan and item | Local date and creation time zone, user budget, ordered stable item IDs, duration, status, configuration snapshot, optional completed time, and user edits. Enforce one plan per date. |
-| Read and study progress | Book title and position, reading session entries, vocabulary cards and deck membership, session responses, and review due dates. Keep them linked to the activity that produced them where applicable. |
-| News cache | Provider item ID or canonical URL, publish date when available, publisher attribution, fetch time, and expiry. |
-| Connection state | Add with the first account integration. Store provider status separately from plans, and keep credentials out of normal application records and exports. |
+| IndexedDB `smartbot`, `routine` store | Reading plan and edits, outcomes and activity history, saved News, followed podcasts, and browser podcast resume records. |
+| IndexedDB `smartbot-library` | Book metadata and reader positions, text or converted sections, and original PDF files. Reader mode and source-page mappings retain positions for newer PDFs. Older converted records can still reopen in Text. |
+| Local storage | Appearance, Workspace and Listen preferences, reader settings and last-opened book, News edition and recent cache, podcast speed, and Markets watchlist, chart settings, and downloaded prices. |
+| Android native playback preferences | Media3 checkpoint and episode resume state on the device. |
+| Browser Cache Storage | Offline web assets, versioned by scope and revision. This cache has a separate lifecycle from saved plans, files, and preferences. |
 
-Use the persisted plan as the source of truth. Stage external fetches as inputs to local repositories so a failed fetch leaves the rest of the app usable. Save completion and its associated progress together when they represent one action. Track user edits independently of provider data so reloading a feed or losing a connection cannot overwrite them. Plan IDs and import format versions should survive a future move to sync.
+Use the persisted plan as the source of truth and keep its edits and outcomes transactional. Stage provider results through the appropriate adapter and repository so a fetch failure leaves saved content usable. Preserve the existing database versions, storage keys, bridge messages, and app origin during mechanical refactors.
 
-Keep personal data in the browser for the first release. Provide a versioned export of routines, history, and user-created content. Restore should preview and apply the backup atomically, with a confirmation before replacing stored data. Exclude cached headlines and future account tokens from exports. Explain that an exported file may contain personal history. When account connections are added, disclose the data each one uses, protect credentials with platform-backed storage where applicable, and remove account tokens and provider-only cache on disconnect.
+For a future local backup, use a versioned format for routines, history, and user-created content, and preview an atomic restore before replacing stored data. Keep provider credentials outside normal records and exports. When account connections are added, disclose the data each connection uses, protect tokens with platform-backed storage where applicable, and remove account tokens and provider-only cache on disconnect.
 
 ## Integrations and release order
 
@@ -186,6 +204,7 @@ A link, a data provider, and an account connector have different responsibilitie
 - **Planner tests.** Verify priorities and shortened variants respect the budget, manual changes persist, weekday and rest-day settings work, and switching dates across midnight, daylight saving, or travel reuses the correct saved plan. Test that consecutive opens and duplicate taps produce one plan and one completion.
 - **Storage and activities.** Test persistence after process death, database migrations once a schema ships, interrupted vocabulary sessions, deck isolation, book position changes, mixed or invalid backup files, and restoration from a valid export. Test a feed timeout, malformed or duplicate entries, unavailable articles, and offline startup with and without cache.
 - **UI and device checks.** Test onboarding, finishing and undoing an activity, editing while in a session, reopening offline, day changes, large text, dark mode, and screen readers. Run planner tests and test the normal workflow in the pilot phone's browser. See the [README](../README.md) for development commands.
+- **Upgrade and performance checks.** Seed the previous version with a plan, books, saved news, an empty watchlist, and listening progress. Refresh at the same browser origin with an older tab open, then reopen offline. Compare the APK web assets and signing certificate and install over the prior build on Android. Measure startup, navigation, and reader work using the same device, saved state, and cache setup across revisions. [Refactor verification](plans/refactor.md#verification)
 - **Pilot measures.** Target a usable plan within a minute of first launch. On the next day, aim to see the plan and start an activity in one tap after opening Today. As a starting measure of usefulness, look for at least one completed activity on five of seven pilot days and ask whether the plan saved decision time. Review frequent edits and skips as feedback about defaults. Keep these observations local.
 
 ## Decisions to settle during the design and pilot

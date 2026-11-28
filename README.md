@@ -18,7 +18,7 @@ On Windows with Python 3 installed, run [preview.cmd](preview.cmd) after syncing
 
 Restart the preview server if its Python code or configuration changes. In its server window, press Ctrl+C, then run `preview.cmd` again.
 
-The web app needs an initial online load at a given address to cache its files for offline use. Routine data is local to each browser and address.
+The web app needs an initial online load at a given address to cache its files for offline use. Update at the same address to keep local data. For an offline check, open the app after the worker has activated, disconnect, reload, and reopen a saved book.
 
 ## Read a book
 
@@ -116,7 +116,7 @@ GPT and Gemini require the Python preview server and outbound HTTPS to `api.open
 2. Open the APK from Downloads and tap **Install** or **Update**. If Android prompts for permission, allow **Install unknown apps** for the app that opened the file, then return to the installer. [Android installation help](https://support.google.com/pixelphone/answer/7391672)
 3. Open **SmartBot** from the launcher. To check offline use, download or copy a `.txt` book to the phone, turn on airplane mode, import the book in **Books**, then advance a page and reopen SmartBot to check that it resumes there.
 
-Install updates over the existing app to keep local books and progress. Android requires the same signing certificate for updates. If the installer reports a conflict with the installed package, get an APK signed with the original key. Uninstalling SmartBot clears its local data.
+Install updates over the existing app to keep local books and progress. Android requires the same signing certificate for updates. If the installer reports a conflict with the installed package, get an APK signed with the original key. Uninstalling SmartBot clears its local data. For an upgrade check, open a saved book before the update, install the new APK over the current app, then reopen the same book in airplane mode.
 
 ## Development
 
@@ -126,11 +126,13 @@ Verify the preview source, then run this from the repository root with Python 3 
 python3 scripts/preview.py --no-browser
 ```
 
-Run the planner and text import tests with Node.js 22 or newer, and the assistant API tests with Python 3.
+Run the web, preview API, and podcast-service suites from the repository root. The service uses Node.js 22. The web suite includes the offline asset inventory, route handling, and planner behavior.
 
 ```sh
 node --test tests/*.test.mjs
 python3 -m unittest discover -s tests -p 'test_*.py'
+npm --prefix podcast-service ci
+npm --prefix podcast-service test
 ```
 
 Verify the preview source before rebuilding the Android debug APK for preview. Use a JDK 17 or 21 and install Android SDK Platform 35 and Build Tools 35.0.0. Point `JAVA_HOME` to the JDK and `ANDROID_HOME` to the SDK for the build shell. Run the wrapper from the repository root on Windows. [Preview verification steps](docs/codex-setup.md#verify-main-before-generating-a-preview)
@@ -139,7 +141,7 @@ Verify the preview source before rebuilding the Android debug APK for preview. U
 .\android\gradlew.bat -p android :app:assembleDebug :app:lintDebug
 ```
 
-Open `android/` as a project if you prefer Android Studio. The [Android APK plan](docs/plans/android-apk-preview.md) records the packaging and checks.
+Open `android/` as a project if you prefer Android Studio. For a build with signature and alignment verification, run `bash scripts/build-apk.sh --build-only`. See [Architecture](docs/product-plan.md#architecture) for module ownership, provider entry points, and storage. The [Android APK plan](docs/plans/android-apk-preview.md) records the packaging and checks.
 
 ### Build and upload an APK on request
 

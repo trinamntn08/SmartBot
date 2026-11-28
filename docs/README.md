@@ -4,6 +4,9 @@
 | --- | --- |
 | [Current status](status.md) | See what exists, what has been verified, and where to resume. |
 | [Product and development plan](product-plan.md) | Read the product requirements, daily planning rules, web architecture, and roadmap. |
+| [Runtime architecture](product-plan.md#architecture) | Find module ownership, runtime entry points, local storage, and cache behavior. |
+| [Behavior-preserving refactor](plans/refactor.md) | Review the sequence, performance measurements, and regression checks. |
+| [Offline asset decision](decisions/offline-assets.md) | See how cached browser assets and bundled Android files are versioned. |
 | [Personal workspace implementation plan](plans/personal-workspace.md) | Build the in-app reader, text and voice assistant, and news tools. |
 | [First web implementation plan](plans/first-web-slice.md) | See what the mobile browser build supports and how it was verified. |
 | [Android APK preview](plans/android-apk-preview.md) | See how the web app is packaged for phone testing and what was verified. |

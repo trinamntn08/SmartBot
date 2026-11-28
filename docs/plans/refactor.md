@@ -1,6 +1,6 @@
 # Behavior-preserving SmartBot refactor
 
-Status: in progress.
+Status: implementation complete. Physical Android pilot verification is pending.
 
 ## Outcome
 
@@ -47,6 +47,11 @@ For timing comparisons, use the same viewport, Chromium version, profile data, a
 
 - November 28, 2026, cleanup. Removed the unused resumeBookRoute wrapper after a fresh caller search and kept the last-opened book behavior. Expanded the asset test to cover quoted CSS imports. All 41 web tests and diff checks passed.
 
+- November 28, 2026, integrated verification on `fc5f7d3`. Node 22 passed 41 web tests and eight podcast-service tests. Python passed 15 tests with the Windows-only DPAPI test skipped. Android assemble and lint passed with zero errors and ten warnings. Signature, ZIP alignment, the certificate match with the locally built baseline, and byte-for-byte comparison of all 271 packaged web files passed. Independent source review found no actionable behavioral regression. It compared 124 route combinations and the extracted Android request predicates and CSS.
+- November 28, 2026, Chromium regression checks. Fresh boot and offline reopen passed at 320 pixels. At 390 pixels, the old worker and an open tab stayed in place up to a same-origin refresh from `30ea3e0`. A distinct worker cache then activated. Existing routine, older converted book, saved News, theme, Workspace card visibility, empty watchlist, and podcast position survived the update. Focus, history, Listen aliases and search, repeated navigation away from the PDF reader, offline PDF/Text resume, and PDF and EPUB exports passed. Controlled browser audio resumed from the saved position and continued across routes.
+- November 28, 2026, offline timing. The same 390×844 Chromium 156 fixture measured a warm Workspace reload median of 80.9 → 81.9 ms. A paired same-origin run with an unchanged text book measured time from hash change until usable DOM. Medians across 15 samples after three warmups were 9.3 → 7.0 ms for Today, 4.0 → 3.0 ms for the Books list, and 31.5 → 20.2 ms for opening the text reader. These are fixture measurements. The calendar benchmark isolates the formatter change.
+- November 28, 2026, documentation. Updated the product plan's runtime architecture, maintenance entry points, README development and upgrade instructions, documentation index, status, and offline asset decision.
+
 ## Handoff
 
-Continue with the offline asset check and route split. Keep the original-PDF phone and live playback checks visible until device evidence is available.
+GitHub main includes the refactor and tracking record. The cloud workspace has no attached Android device or emulator. The same-signed in-place install, offline WebView launch, native PDF picker and OCR, live catalog and publisher playback, and notification and lock-screen controls are pending on a pilot phone.
