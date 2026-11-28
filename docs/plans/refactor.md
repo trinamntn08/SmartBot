@@ -29,6 +29,8 @@ For timing comparisons, use the same viewport, Chromium version, profile data, a
 - November 28, 2026, baseline `30ea3e0`. Live main included the original-PDF reader and the Markets changes from the divergent remote work branch. The web suite passed 34 tests, Python passed 15 with Windows-only DPAPI skipped, and the podcast service passed eight. Android assemble and lint passed and the baseline APK passed signature and ZIP alignment checks. Chromium 156 at 390×844 seeded a routine, text book, and watchlist fixture and reopened the reader and app offline. Warm offline Workspace reload measured a median of 80.9 ms across 15 samples after three warmups, with a 73.0–91.1 ms sample range.
 - November 28, 2026, shared HTML escaping. News, Today, Radio, and the app shell use the same dependency-free helper. It is in the precache list. The 35 web tests, helper syntax check, and diff checks passed. Published upgrade and APK asset checks are part of final verification.
 
+- November 28, 2026, offline asset check. The web test runs the real install handler, validates precache paths, and follows local HTML, CSS, and JS entry references. It checks the PDF worker and data files explicitly. All 36 web tests and diff checks passed.
+
 ## Handoff
 
 Continue with the offline asset check and route split. Keep the original-PDF phone and live playback checks visible until device evidence is available.
