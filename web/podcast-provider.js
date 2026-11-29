@@ -8,6 +8,7 @@ export const franceinfo = {
 };
 
 let serviceUrl;
+const privateFeedParameters = new Set(['access_token', 'refresh_token', 'oauth_token', 'client_secret', 'api_key', 'apikey', 'password', 'passwd']);
 
 function httpsOrigin(value) {
   try {
@@ -85,7 +86,9 @@ export async function searchPodcasts(query, signal) {
 
 export async function loadPodcast(url, signal) {
   const normalized = podcastUrl(url);
-  if (!normalized) throw new Error('Enter a public HTTPS podcast RSS link.');
+  if (!normalized || [...normalized.searchParams.keys()].some(name => privateFeedParameters.has(name.toLowerCase()))) {
+    throw new Error('Enter a public HTTPS podcast RSS link.');
+  }
   const origin = await getService();
   if (origin) {
     return request(`${origin}/api/podcasts/feed`, {

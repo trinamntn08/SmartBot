@@ -45,9 +45,16 @@ test('a hosted podcast service only receives validated public feed links', async
   });
   const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ episodes: [] }));
   const { loadPodcast } = await import('../web/podcast-provider.js?hosted');
-  await assert.rejects(loadPodcast('https://user:dummy-password@feeds.example/show.rss'), /public HTTPS podcast RSS link/);
+  for (const link of [
+    'https://user:dummy-password@feeds.example/show.rss',
+    'https://feeds.example/show.rss?access_token=dummy-token',
+    'https://feeds.example/show.rss?%72EFRESH_TOKEN=dummy-token',
+    'https://feeds.example/show.rss?api_key=dummy-key',
+  ]) {
+    await assert.rejects(loadPodcast(link), /public HTTPS podcast RSS link/);
+  }
   assert.equal(fetch.mock.callCount(), 0);
-  const feed = 'https://feeds.example/show.rss';
+  const feed = 'https://feeds.example/show.rss?format=rss';
   await loadPodcast(feed);
   const [url, request] = fetch.mock.calls[0].arguments;
   assert.equal(url, `${backend}/api/podcasts/feed`);
