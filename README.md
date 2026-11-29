@@ -145,21 +145,21 @@ Open `android/` as a project if you prefer Android Studio. For a build with sign
 
 ### Build an APK in GitHub Actions
 
-Run **Build SmartBot APK** from `main` and download the verified `.apk` from the run's **Artifacts** section. The first run needs the original Drive signing key in a repository Actions secret. [Workflow setup](docs/codex-setup.md#build-the-smartbot-apk-in-github-actions) · [Build SmartBot APK workflow](https://github.com/trinamntn08/SmartBot/actions/workflows/android-apk.yml)
+Start **Build SmartBot APK** manually from `main`. The workflow builds and signs the APK, saves it under **Artifacts**, and publishes it to the SmartBot Google Drive folder. The run summary gives the direct Drive link after verification. Clear **Upload the verified APK to the SmartBot Google Drive folder** for an artifact-only run. [Workflow setup](docs/codex-setup.md#build-the-smartbot-apk-in-github-actions) · [Build SmartBot APK workflow](https://github.com/trinamntn08/SmartBot/actions/workflows/android-apk.yml)
 
 ### Build and upload an APK on request
 
-In Codex, ask **Build the SmartBot APK and push it to ggdrive**. `ggdrive` means the dedicated SmartBot Google Drive folder. To run the same workflow yourself, use the repository root in a Bash environment on Linux, macOS, or WSL with its own JDK and Android SDK. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
+In Codex, ask **Build the SmartBot APK** to start GitHub Actions and get the verified file link in `ggdrive`, the dedicated SmartBot Google Drive folder. For an explicitly local build and upload, use the repository root in Bash on Linux, macOS, or WSL. [APK runbook](docs/codex-setup.md#build-and-upload-the-smartbot-apk-on-request) · [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
 
 1. Install a JDK 17 or 21, Android SDK Platform 35, Build Tools 35.0.0, Python 3, and rclone. Set `JAVA_HOME` and `ANDROID_HOME` to the installed directories. Build from a checkout with the full Git history. Set `ANDROID_USER_HOME` to the directory containing the original Drive `debug.keystore` to sign an update for Drive installs.
-2. In Codex Cloud, follow the [SmartBot APK and Drive runbook](docs/codex-setup.md#build-and-upload-the-smartbot-apk-on-request). For a local Bash build with a saved rclone config, create the legacy `smartbot-drive` remote with `rclone config`. Choose the `drive` scope and use an account that can add files to the folder. Keep the rclone configuration and keystore outside the repository.
+2. In Codex Cloud, use the [SmartBot Drive environment variables](docs/codex-setup.md#connect-the-smartbot-apk-folder-in-google-drive). For a standalone Bash build, create the `smartbot-drive` remote with `rclone config`. Choose the `drive` scope and use an account that can add files to the folder. Keep the rclone configuration and keystore outside the repository.
 3. Verify the clean checkout against live GitHub `main`, then run the script. [Preview verification steps](docs/codex-setup.md#verify-main-before-generating-a-preview)
 
 ```bash
 bash scripts/build-apk.sh
 ```
 
-The script generates a version from the UTC build time, runs Gradle build and lint, and verifies the APK's signing certificate, package ID, version, and ZIP alignment. GitHub Actions and Drive use the filename `smartbot_v0.YYMMDD.HHMMSSmmm.apk`. Use the filename printed at the end to find the matching build in Drive. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
+The script generates a version from the UTC build time, runs Gradle build and lint, and verifies the APK's signing certificate, package ID, version, and ZIP alignment. GitHub Actions and Drive use the filename `smartbot_v0.YYMMDD.HHMMSSmmm.apk`. The script prints the direct Drive file link after checking the uploaded bytes.
 
 For a verified APK without a Drive upload, run `bash scripts/build-apk.sh --build-only`. The named APK is saved in `android/app/build/outputs/apk/debug/`. To choose another directory, pass it after `--build-only`. The native Windows Gradle command above is for development builds. GitHub Actions also produces the verified, versioned APK.
 

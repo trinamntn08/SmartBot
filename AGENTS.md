@@ -37,6 +37,6 @@ SmartBot is a personal, mobile-first web app that suggests an editable 15–30 m
 ## Project-specific commands
 
 - For SmartBot, `ggdrive` means the dedicated SmartBot Google Drive folder. Target its exact folder ID for Drive operations. If it is unavailable, stop the Drive operation and report the failure. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
-- For an APK request, use the [SmartBot APK build and Drive runbook](docs/codex-setup.md#build-and-upload-the-smartbot-apk-on-request). Verify the live source, signing, and uploaded file before returning a link.
+- Dispatch GitHub Actions only when the user explicitly requests it or asks for an APK. For an APK request, run **Build SmartBot APK** on verified `main` and publish to `ggdrive` by default. Honor explicit build-only or local requests. Wait for the result and return the verified file link. [SmartBot APK runbook](docs/codex-setup.md#build-and-upload-the-smartbot-apk-on-request)
 
 Browser preview, planner tests, and Android APK build commands are in [README.md](README.md). Codex setup checks are in the [Codex setup guide](docs/codex-setup.md#verification).

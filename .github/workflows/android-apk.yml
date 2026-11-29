@@ -2,6 +2,11 @@ name: Build SmartBot APK
 
 on:
   workflow_dispatch:
+    inputs:
+      upload_to_drive:
+        description: Upload the verified APK to the SmartBot Google Drive folder
+        type: boolean
+        default: true
 
 permissions:
   contents: read
@@ -47,3 +52,25 @@ jobs:
           path: ${{ runner.temp }}/smartbot-apk/smartbot_v*.apk
           archive: false
           if-no-files-found: error
+
+      - name: Install rclone
+        if: inputs.upload_to_drive
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rclone
+
+      - name: Publish and verify the APK in Google Drive
+        if: inputs.upload_to_drive
+        shell: bash
+        env:
+          RCLONE_CONFIG_SMARTBOT_DRIVE_TYPE: drive
+          RCLONE_CONFIG_SMARTBOT_DRIVE_TOKEN: ${{ secrets.RCLONE_CONFIG_SMARTBOT_DRIVE_TOKEN }}
+        run: |
+          if [[ -z "$RCLONE_CONFIG_SMARTBOT_DRIVE_TOKEN" ]]; then
+            echo '::error::Add the SmartBot Drive rclone token as the RCLONE_CONFIG_SMARTBOT_DRIVE_TOKEN Actions secret.'
+            exit 1
+          fi
+
+          apks=("$RUNNER_TEMP"/smartbot-apk/smartbot_v*.apk)
+          link=$(bash scripts/upload-apk.sh "${apks[@]}")
+          printf 'Verified [%s](%s) in Google Drive.\n' "${apks[0]##*/}" "$link" | tee -a "$GITHUB_STEP_SUMMARY"

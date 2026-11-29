@@ -6,6 +6,8 @@ Last updated November 29, 2026.
 
 - **Settings** shows the app version below the Assistant section. The browser caches `web/version.txt` for offline use. Signed Android packages generate a version from the UTC build time and show it in Settings and in the filename `smartbot_v0.YYMMDD.HHMMSSmmm.apk`. Android build codes advance with the first-parent history of `main`, and each distribution build checks the APK against the existing Drive signing certificate. [APK build and verification](plans/android-apk-preview.md#step-record)
 
+- The APK GitHub workflow runs on request. It builds from `main`, keeps the verified APK as a GitHub artifact, and defaults to publishing it in the dedicated SmartBot Drive folder. The run summary includes the verified Drive file link when the repository's Drive token is configured. [APK runbook](codex-setup.md#build-and-upload-the-smartbot-apk-on-request)
+
 - SmartBot now separates route resolution, active screen cleanup, the Listen header, the Assistant stylesheet, and Python and Android request handling. The runtime architecture documents those boundaries and the existing local data and offline update contracts. [Architecture](product-plan.md#architecture) · [Refactor record](plans/refactor.md)
 
 - **Books** opens newly imported PDFs in their original layout, including scanned pages. Pinch with two fingers or choose a zoom level from 50% to 400% in the magnifier menu. **Fit page** restores the full page. Use **Previous** or **Next** to turn pages. **Convert** creates the EPUB. Once converted, use **PDF** and **Text** in the toolbar to switch modes. The mode and reading position reopen offline. Converted books keep their existing text position, and conversions with source-page markers carry the position between modes.

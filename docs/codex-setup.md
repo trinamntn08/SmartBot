@@ -77,31 +77,19 @@ $signingFile = (Resolve-Path -LiteralPath 'C:\path\to\original-drive\debug.keyst
 [Convert]::ToBase64String([IO.File]::ReadAllBytes($signingFile)) | gh secret set SMARTBOT_DRIVE_KEYSTORE_BASE64 --repo trinamntn08/SmartBot
 ```
 
-Open **Build SmartBot APK**, choose **Run workflow**, and select `main`. The runner uses the full Git history to compute the build code and checks the APK against the original Drive certificate before it makes `smartbot_v0.YYMMDD.HHMMSSmmm.apk` available under **Artifacts**. The version comes from the UTC build time. Sign in to GitHub to download the `.apk`. Drive publishing uses the [dedicated workflow below](#build-and-upload-the-smartbot-apk-on-request). [Build SmartBot APK workflow](https://github.com/trinamntn08/SmartBot/actions/workflows/android-apk.yml)
+Add `RCLONE_CONFIG_SMARTBOT_DRIVE_TOKEN` as a second repository Actions secret for the upload. Use the complete rclone OAuth JSON from [Drive authorization](#connect-the-smartbot-apk-folder-in-google-drive), with an account that can add files to the dedicated SmartBot folder. Paste it directly into GitHub's secret form. The workflow sets the remote type and folder ID. [Repository Actions secrets](https://github.com/trinamntn08/SmartBot/settings/secrets/actions)
+
+**Build SmartBot APK** runs only on manual dispatch. In GitHub, choose **Run workflow** and select `main`. The runner uses the full Git history to compute the build code and checks the original Drive certificate before making `smartbot_v0.YYMMDD.HHMMSSmmm.apk` available under **Artifacts**. It then uploads the same APK to Drive and publishes a direct link in the run summary after checking the uploaded bytes. Clear **Upload the verified APK to the SmartBot Google Drive folder** for an artifact-only run. [Build SmartBot APK workflow](https://github.com/trinamntn08/SmartBot/actions/workflows/android-apk.yml)
 
 ## Build and upload the SmartBot APK on request
 
-Ask **Build the latest SmartBot APK and push it to ggdrive**. For SmartBot, `ggdrive` always means the dedicated SmartBot Google Drive folder. Use its exact folder ID for any Drive operation. If access fails, report the failure and stop the Drive operation. For an explicitly local or build-only request, use `bash scripts/build-apk.sh --build-only`. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
+Ask **Build the latest SmartBot APK** to build and upload through GitHub Actions. For SmartBot, `ggdrive` always means the dedicated SmartBot Google Drive folder. Use its exact folder ID for any Drive operation. If access fails, stop the Drive operation and report the failure. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
 
-1. Complete the [one-time Drive setup](#connect-the-smartbot-apk-folder-in-google-drive). Reuse the configured token for later builds while it works. If you edit the settings, save the dialog, select **Save draft** if enabled, publish pending changes and verify in a fresh Cloud chat.
-2. Use a clean checkout with the full history of live `origin/main`, following [the source verification steps](#verify-main-before-generating-a-preview). Install the [build prerequisites](../README.md#build-and-upload-an-apk-on-request). Set `JAVA_HOME` and `ANDROID_HOME`. Set `ANDROID_USER_HOME` to a directory containing the original `debug.keystore` used to sign the November 28 Drive release. Keep that private key in persistent, private storage outside Git. If the key is unavailable, the published Drive installation needs it before a new APK can update the app in place. [Android signing](https://developer.android.com/studio/publish/app-signing)
-3. Run `bash scripts/build-apk.sh` from the clean repository root. It verifies live `main`, checks access to the dedicated folder, and builds and lints. It checks the package ID, version name, numeric build code, ZIP alignment, and certificate against the published Drive APK before uploading the versioned file. Keep the APK path printed by the script and the exact uploaded filename. In Codex Cloud the script requires `smartbot_drive:`. A standalone local Bash setup can use `smartbot-drive:` from its saved rclone configuration. Both target the same folder ID.
+1. Verify that live GitHub `main` contains the requested work and its tracking record. Complete the one-time [GitHub Actions setup](#build-the-smartbot-apk-in-github-actions).
+2. Dispatch `gh workflow run android-apk.yml --repo trinamntn08/SmartBot --ref main` or use **Run workflow** on GitHub. Pass `-f upload_to_drive=false` when the user explicitly asks for a build without a Drive upload.
+3. Monitor the run to completion and verify that its source SHA matches the expected `main` commit. Return the verified Drive link, version, and source SHA from the successful run. For an artifact-only run, return the GitHub artifact link. If Drive publishing fails, keep the verified GitHub artifact available for a retry.
 
-For read-back verification on Linux, set `apk` to the APK built in this run and `filename` to the exact name in Drive. Keep the same filename when retrying a partially completed handoff.
-
-```bash
-set -euo pipefail
-folder_id='1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg'
-remote_file="smartbot_drive:${filename}"
-local_sha=$(sha256sum "$apk" | cut -d ' ' -f 1)
-remote_sha=$(rclone cat "$remote_file" --drive-root-folder-id "$folder_id" | sha256sum | cut -d ' ' -f 1)
-test "$local_sha" = "$remote_sha"
-rclone lsjson --stat "$remote_file" --drive-root-folder-id "$folder_id"
-```
-
-Compare the reported `Size` with `wc -c < "$apk"`, and use the returned Drive `ID` in `https://drive.google.com/file/d/FILE_ID/view`. This link uses the file's existing access settings. Keep those settings intact. If the exact file already exists with the matching hash, reuse its link. If the name exists with different content, stop before overwriting it. [rclone file metadata](https://rclone.org/commands/rclone_lsjson/)
-
-For a local config using the hyphenated remote, use `smartbot-drive:` in `remote_file`. Hand back the direct file link, version and source SHA. Report signature verification and Drive read-back, and disclose any signing change. If the upload fails, retain the verified APK for retry or local download. Keep the token, raw environment output, rclone configuration and signing secrets out of chat and logs.
+For an explicitly local build, use a clean checkout of live `main` with the original Drive `debug.keystore` and the [local build prerequisites](../README.md#build-and-upload-an-apk-on-request). Run `bash scripts/build-apk.sh` for a local build and Drive upload or `bash scripts/build-apk.sh --build-only` for a local APK file. Both Actions and local publishing use `scripts/upload-apk.sh`. To retry a partial upload from a configured Bash environment, pass the exact verified APK from that run to `bash scripts/upload-apk.sh path/to/verified.apk`. The script preserves a matching file, rejects a same-name file with different contents, and prints the direct link after verifying SHA-256 against Drive. Keep the token, raw environment output, rclone configuration, and signing secrets out of chat and logs.
 
 ## Session workflow
 

@@ -29,20 +29,7 @@ if [[ -z $sdk || ! -f $sdk/build-tools/35.0.0/lib/apksigner.jar ]]; then
 fi
 
 if $upload; then
-  folder_id=1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg
-  drive_flags=(--drive-root-folder-id "$folder_id")
-  drive_remote=smartbot-drive:
-  if [[ -n ${CODEX_ENVIRONMENT_ID:-} || ${RCLONE_CONFIG_SMARTBOT_DRIVE_TYPE:-} == drive ]]; then
-    drive_remote=smartbot_drive:
-  fi
-
-  drive_remotes=$(rclone listremotes --long)
-  if ! grep -Eq "^${drive_remote}[[:blank:]]+drive$" <<< "$drive_remotes"; then
-    printf 'Configure %s as a Google Drive remote for the dedicated SmartBot folder.\n' "$drive_remote" >&2
-    exit 1
-  fi
-  # Check access before spending time on the build.
-  rclone lsf "$drive_remote" "${drive_flags[@]}" >/dev/null
+  bash scripts/upload-apk.sh --check
 fi
 
 SMARTBOT_APK_VERSION=$(python3 -c 'from datetime import datetime, timezone; print(datetime.now(timezone.utc).strftime("0.%y%m%d.%H%M%S%f")[:-3])')
@@ -57,6 +44,6 @@ cp -- "$apk" "$artifact"
 printf 'Verified %s from %s\n' "$artifact" "$commit"
 
 if $upload; then
-  rclone copyto "$artifact" "$drive_remote$filename" "${drive_flags[@]}" --checksum --immutable
-  printf 'Uploaded %s to https://drive.google.com/drive/folders/%s\n' "$filename" "$folder_id"
+  drive_link=$(bash scripts/upload-apk.sh "$artifact")
+  printf 'Verified %s in Google Drive at %s\n' "$filename" "$drive_link"
 fi
