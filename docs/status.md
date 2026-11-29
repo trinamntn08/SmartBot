@@ -4,7 +4,7 @@ Last updated November 29, 2026.
 
 ## Current state
 
-- **Settings** shows the app version below the Assistant section. The browser caches `web/version.txt` for offline use, and Android reads the same file for the package version name.
+- **Settings** shows the app version below the Assistant section. The browser caches `web/version.txt` for offline use, and Android reads the same file for the package version name. Android build codes advance with the first-parent history of `main`, and the Drive workflow checks the APK against the existing Drive signing certificate before uploading. [APK update investigation](plans/android-apk-preview.md#step-record)
 
 - SmartBot now separates route resolution, active screen cleanup, the Listen header, the Assistant stylesheet, and Python and Android request handling. The runtime architecture documents those boundaries and the existing local data and offline update contracts. [Architecture](product-plan.md#architecture) · [Refactor record](plans/refactor.md)
 

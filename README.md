@@ -112,11 +112,11 @@ GPT and Gemini require the Python preview server and outbound HTTPS to `api.open
 
 ## Install on Android
 
-1. On a phone running Android 8.0 or newer, download the `SmartBot-debug-*.apk` for the build you want. For a local build, transfer `android/app/build/outputs/apk/debug/app-debug.apk` to the phone. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
+1. On a phone running Android 8.0 or newer, download the latest verified APK from the SmartBot folder. Compare the numeric build code after the version in the filename when several builds share the same version. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
 2. Open the APK from Downloads and tap **Install** or **Update**. If Android prompts for permission, allow **Install unknown apps** for the app that opened the file, then return to the installer. [Android installation help](https://support.google.com/pixelphone/answer/7391672)
 3. Open **SmartBot** from the launcher. To check offline use, download or copy a `.txt` book to the phone, turn on airplane mode, import the book in **Books**, then advance a page and reopen SmartBot to check that it resumes there.
 
-Install updates over the existing app to keep local books and progress. Android requires the same signing certificate for updates. If the installer reports a conflict with the installed package, get an APK signed with the original key. Uninstalling SmartBot clears its local data. For an upgrade check, open a saved book before the update, install the new APK over the current app, then reopen the same book in airplane mode.
+Install updates over the existing app to keep local books and progress. Android requires the same signing certificate and a build code at least as high as the installed one. If the installer reports a package conflict, keep SmartBot installed and use an APK signed with the same key as your current installation. Windows development builds and the published Drive build use different keys. For an upgrade check, open a saved book before the update, install the new APK over the current app, then reopen the same book in airplane mode.
 
 ## Development
 
@@ -147,7 +147,7 @@ Open `android/` as a project if you prefer Android Studio. For a build with sign
 
 In Codex, ask **Build the SmartBot APK and push it to ggdrive**. `ggdrive` means the dedicated SmartBot Google Drive folder. To run the same workflow yourself, use the repository root in a Bash environment on Linux, macOS, or WSL with its own JDK and Android SDK. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
 
-1. Install a JDK 17 or 21, Android SDK Platform 35, Build Tools 35.0.0, and rclone. Set `JAVA_HOME` and `ANDROID_HOME` to the installed directories. For updates, reuse the original debug keystore in `ANDROID_USER_HOME` (usually `~/.android` if the variable is unset).
+1. Install a JDK 17 or 21, Android SDK Platform 35, Build Tools 35.0.0, Python 3, and rclone. Set `JAVA_HOME` and `ANDROID_HOME` to the installed directories. Build from a checkout with the full Git history. Set `ANDROID_USER_HOME` to the directory containing the original Drive `debug.keystore` to sign an update for Drive installs.
 2. In Codex Cloud, follow the [SmartBot APK and Drive runbook](docs/codex-setup.md#build-and-upload-the-smartbot-apk-on-request). For a local Bash build with a saved rclone config, create the legacy `smartbot-drive` remote with `rclone config`. Choose the `drive` scope and use an account that can add files to the folder. Keep the rclone configuration and keystore outside the repository.
 3. Verify the clean checkout against live GitHub `main`, then run the script. [Preview verification steps](docs/codex-setup.md#verify-main-before-generating-a-preview)
 
@@ -155,9 +155,9 @@ In Codex, ask **Build the SmartBot APK and push it to ggdrive**. `ggdrive` means
 bash scripts/build-apk.sh
 ```
 
-The script runs Gradle build and lint, checks the APK signature and ZIP alignment, and uploads `SmartBot-debug-<commit>-<fingerprint>.apk`. Use the filename printed at the end to find the matching build in Drive. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
+The script runs Gradle build and lint and verifies the APK's signing certificate, package ID, version, and ZIP alignment before uploading `SmartBot-<version>-<build-code>-<commit>-<fingerprint>.apk`. Use the filename printed at the end to find the matching build in Drive. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
 
-For a local build without Drive authorization, run `bash scripts/build-apk.sh --build-only`. In native Windows, use the PowerShell Gradle command above and upload the generated `app-debug.apk` to the dedicated folder if needed. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
+For a verified APK without a Drive upload, run `bash scripts/build-apk.sh --build-only`. In native Windows, use the PowerShell Gradle command above, then run `python scripts/verify_apk.py android/app/build/outputs/apk/debug/app-debug.apk` before sharing the APK with Drive users. The verifier rejects APKs built with a different debug key.
 
 - See [current status](docs/status.md) and the [first web implementation plan](docs/plans/first-web-slice.md) for what works and the next milestone.
 - See the [Codex setup guide](docs/codex-setup.md) and [AGENTS.md](AGENTS.md) for project roles and working instructions.

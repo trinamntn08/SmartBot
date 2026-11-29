@@ -8,6 +8,10 @@ def youtubeApi = providers.gradleProperty('smartbotYoutubeApi')
         .orElse(providers.environmentVariable('SMARTBOT_YOUTUBE_API')).getOrElse('')
 def appVersion = providers.fileContents(rootProject.layout.projectDirectory.file('../web/version.txt'))
         .asText.get().trim()
+def appVersionCode = providers.exec {
+    workingDir rootProject.projectDir
+    commandLine 'git', 'rev-list', '--first-parent', '--count', 'HEAD'
+}.standardOutput.asText.get().trim().toInteger()
 
 android {
     namespace 'io.github.trinamntn08.smartbot'
@@ -17,7 +21,7 @@ android {
         applicationId 'io.github.trinamntn08.smartbot'
         minSdk 26
         targetSdk 35
-        versionCode 8
+        versionCode appVersionCode
         versionName appVersion
         buildConfigField 'String', 'PODCAST_API', groovy.json.JsonOutput.toJson(podcastApi)
         buildConfigField 'String', 'YOUTUBE_API', groovy.json.JsonOutput.toJson(youtubeApi)
