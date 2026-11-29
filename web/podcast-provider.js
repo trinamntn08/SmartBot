@@ -84,14 +84,14 @@ export async function searchPodcasts(query, signal) {
 }
 
 export async function loadPodcast(url, signal) {
+  const normalized = podcastUrl(url);
+  if (!normalized) throw new Error('Enter a public HTTPS podcast RSS link.');
   const origin = await getService();
   if (origin) {
     return request(`${origin}/api/podcasts/feed`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url }),
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ url: normalized.href }),
     }, signal);
   }
-  const normalized = podcastUrl(url);
-  if (!normalized) throw new Error('Enter a public HTTPS podcast RSS link.');
   const query = new URLSearchParams({ url: normalized.href });
   const { body, feedUrl } = await request(`./api/podcasts/feed?${query}`, {}, signal, async response => ({
     body: await response.arrayBuffer(), feedUrl: response.headers.get('X-SmartBot-Feed-Url'),

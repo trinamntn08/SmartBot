@@ -1,11 +1,27 @@
+import javax.inject.Inject
+
 plugins {
     id 'com.android.application' version '8.13.0'
 }
 
-def podcastApi = providers.gradleProperty('smartbotPodcastApi')
-        .orElse(providers.environmentVariable('SMARTBOT_PODCAST_API')).getOrElse('')
-def youtubeApi = providers.gradleProperty('smartbotYoutubeApi')
-        .orElse(providers.environmentVariable('SMARTBOT_YOUTUBE_API')).getOrElse('')
+def publicOrigin = { property, variable ->
+    def value = providers.gradleProperty(property)
+            .orElse(providers.environmentVariable(variable)).getOrElse('').trim()
+    if (value.isEmpty()) return ''
+    try {
+        def uri = new URI(value)
+        if ('https'.equalsIgnoreCase(uri.scheme) && uri.host != null && uri.rawUserInfo == null
+                && uri.rawQuery == null && uri.rawFragment == null && uri.rawPath in ['', '/']
+                && (uri.port == -1 || uri.port in 1..65535)) {
+            return new URI('https', null, uri.host, uri.port, null, null, null).toASCIIString()
+        }
+    } catch (URISyntaxException ignored) {
+        // URI parser errors can contain the original input.
+    }
+    throw new GradleException("${variable} must be a public HTTPS origin without credentials, a path, a query, or a fragment.")
+}
+def podcastApi = publicOrigin('smartbotPodcastApi', 'SMARTBOT_PODCAST_API')
+def youtubeApi = publicOrigin('smartbotYoutubeApi', 'SMARTBOT_YOUTUBE_API')
 def appVersion = providers.environmentVariable('SMARTBOT_APK_VERSION')
         .orElse(providers.fileContents(rootProject.layout.projectDirectory.file('../web/version.txt')).asText)
         .get().trim()
@@ -13,6 +29,44 @@ def appVersionCode = providers.exec {
     workingDir rootProject.projectDir
     commandLine 'git', 'rev-list', '--first-parent', '--count', 'HEAD'
 }.standardOutput.asText.get().trim().toInteger()
+
+abstract class StageWebAssets extends DefaultTask {
+    @Internal abstract DirectoryProperty getWebRoot()
+    @InputFiles @PathSensitive(PathSensitivity.RELATIVE)
+    abstract ConfigurableFileCollection getWebFiles()
+    @OutputDirectory abstract DirectoryProperty getOutputDirectory()
+    @Inject abstract FileSystemOperations getFileOperations()
+
+    @TaskAction
+    void stage() {
+        def root = webRoot.get().asFile.toPath().toRealPath()
+        fileOperations.sync {
+            into outputDirectory
+            from webFiles.asFileTree
+            includeEmptyDirs = false
+            eachFile { asset ->
+                if (asset.file.toPath().toRealPath() != root.resolve(asset.path)) {
+                    throw new GradleException('A SmartBot web asset resolves through a symbolic link.')
+                }
+            }
+        }
+    }
+}
+
+def webDirectory = rootProject.layout.projectDirectory.dir('../web')
+def webAssets = providers.exec {
+    workingDir webDirectory.asFile
+    commandLine 'git', 'ls-files', '-z', '--', '.'
+}.standardOutput.asText.map { paths ->
+    paths.tokenize('\u0000').findAll { path ->
+        path ==~ /[A-Za-z0-9_][A-Za-z0-9_.\/-]*/ && !path.contains('/.')
+    }
+}
+def stageWebAssets = tasks.register('stageWebAssets', StageWebAssets) {
+    webRoot.set(webDirectory)
+    webFiles.from(webAssets.map { paths -> fileTree(webDirectory) { include(paths) } })
+    outputDirectory.set(layout.buildDirectory.dir('generated/smartbotWebAssets'))
+}
 
 android {
     namespace 'io.github.trinamntn08.smartbot'
@@ -29,14 +83,17 @@ android {
     }
 
     buildFeatures { buildConfig = true }
-
-    sourceSets {
-        main.assets.srcDir(rootProject.file('../web'))
-    }
+    sourceSets.configureEach { assets.setSrcDirs([]) }
 
     compileOptions {
         sourceCompatibility JavaVersion.VERSION_17
         targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+androidComponents {
+    onVariants(selector().all()) { variant ->
+        variant.sources.assets.addGeneratedSourceDirectory(stageWebAssets) { it.outputDirectory }
     }
 }
 

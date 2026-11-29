@@ -1,7 +1,6 @@
 package io.github.trinamntn08.smartbot;
 
 import android.content.Context;
-import android.content.SharedPreferences;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebResourceResponse;
 
@@ -23,13 +22,13 @@ import org.json.JSONException;
 import org.json.JSONObject;
 
 final class YouTubeSearch {
-    private static final String KEY = "apiKey";
     private static final int MAX_RESPONSE = 128 * 1024;
     private static final HttpUrl HOSTED = hostedOrigin(BuildConfig.YOUTUBE_API);
-    private final SharedPreferences settings;
+    private final LegacyYouTubeKey legacyKey;
 
     YouTubeSearch(Context context) {
-        settings = context.getSharedPreferences("youtube-search", Context.MODE_PRIVATE);
+        legacyKey = new LegacyYouTubeKey(context);
+        new Thread(legacyKey::migrate, "youtube-key-migration").start();
     }
 
     private static HttpUrl hostedOrigin(String setting) {
@@ -43,7 +42,7 @@ final class YouTubeSearch {
                 .anyMatch(header -> "X-SmartBot-YouTube".equalsIgnoreCase(header.getKey())
                         && "music".equals(header.getValue()));
         if (!allowed) return error(403, "Open YouTube search inside SmartBot.");
-        String key = HOSTED == null ? settings.getString(KEY, "") : "";
+        String key = HOSTED == null ? legacyKey.read() : "";
         if (action.isEmpty()) {
             if (HOSTED != null) return hosted("status", null, null);
             return json(200, key.isEmpty() ? "{\"configured\":false}" : "{\"configured\":true}");

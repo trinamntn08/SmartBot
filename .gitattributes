@@ -1,2 +1,3 @@
 # Normalize text files in the repository while preserving platform defaults on checkout.
 * text=auto
+scripts/*.sh text eol=lf

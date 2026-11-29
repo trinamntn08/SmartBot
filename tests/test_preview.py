@@ -1,8 +1,12 @@
 """Check the local preview's versioned browser entry points."""
 
+from contextlib import redirect_stderr
 from functools import partial
+from http.client import HTTPConnection
+from io import StringIO
 import json
 from pathlib import Path
+import subprocess
 import sys
 from tempfile import TemporaryDirectory
 from threading import Thread
@@ -455,19 +459,47 @@ class PreviewTests(unittest.TestCase):
             (root / "sw.js").write_bytes(worker_source)
             stylesheet = root / "styles.css"
             stylesheet.write_bytes(b"body { color: green; }")
+            (root / "index.html").write_text("SmartBot", encoding="utf-8")
+            subprocess.run(["git", "init", "-q", root], check=True)
+            subprocess.run(["git", "-C", root, "add", "--", "sw.js", "styles.css", "index.html"], check=True)
+            sample = "credential-test-only-01"
+            secret = root / "service-account.json"
+            secret.write_text(sample, encoding="utf-8")
+            (root / ".env").write_text(sample, encoding="utf-8")
+            (root / "app.js.map").write_text(sample, encoding="utf-8")
 
             handler = partial(PreviewHandler, directory=directory)
-            with PreviewServer(("127.0.0.1", 0), handler) as server:
+            logs = StringIO()
+            with redirect_stderr(logs), PreviewServer(("127.0.0.1", 0), handler) as server:
                 thread = Thread(target=server.serve_forever, kwargs={"poll_interval": 0.01})
                 thread.start()
                 base = f"http://127.0.0.1:{server.server_port}"
                 try:
+                    with urlopen(base + "/", timeout=2) as response:
+                        self.assertEqual(response.read(), b"SmartBot")
+                    for path in ("/.env", "/%2eenv", "/service-account.json", "/app.js.map", f"/missing?key={sample}"):
+                        with self.assertRaises(HTTPError) as error:
+                            urlopen(base + path, timeout=2)
+                        with error.exception as response:
+                            self.assertEqual(response.code, 404)
+                            self.assertFalse(sample.encode() in response.read())
+                    connection = HTTPConnection("127.0.0.1", server.server_port, timeout=2)
+                    try:
+                        connection.request(sample, "/")
+                        response = connection.getresponse()
+                        self.assertEqual(response.status, 501)
+                        self.assertFalse(sample.encode() in response.read())
+                    finally:
+                        connection.close()
                     with urlopen(base + "/refresh", timeout=2) as response:
                         self.assertEqual(response.headers["Cache-Control"], "no-store")
                         self.assertIn(b"registration.update()", response.read())
                     with urlopen(base + "/sw.js", timeout=2) as response:
                         self.assertEqual(response.headers["Cache-Control"], "no-store")
                         first_worker = response.read()
+                    secret.write_text(sample + "-changed", encoding="utf-8")
+                    with urlopen(base + "/sw.js", timeout=2) as response:
+                        self.assertEqual(response.read(), first_worker)
                     stylesheet.write_bytes(b"body { color: white; }")
                     with urlopen(base + "/sw.js", timeout=2) as response:
                         next_worker = response.read()
@@ -478,6 +510,7 @@ class PreviewTests(unittest.TestCase):
                 finally:
                     server.shutdown()
                     thread.join()
+            self.assertFalse(sample in logs.getvalue())
 
     def test_two_preview_servers_cannot_bind_to_the_same_address(self):
         with PreviewServer(("127.0.0.1", 0), PreviewHandler) as server:

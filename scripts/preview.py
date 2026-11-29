@@ -1,7 +1,7 @@
 """Serve SmartBot and its optional assistant on the local computer."""
 
 import argparse
-from functools import partial
+from functools import lru_cache, partial
 from hashlib import sha256
 from http.client import HTTPException, HTTPSConnection
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import re
 import socket
+import subprocess
 from urllib.parse import parse_qs, urlsplit
 from urllib.request import urlopen
 import webbrowser
@@ -35,16 +36,27 @@ NEWS_FEED_PREFIX = "/api/news/"
 TUOITRE_FEED_PREFIX = "/api/tuoitre/"
 
 
+@lru_cache
+def public_assets(root):
+    """Only indexed web assets are eligible to be served or fingerprinted."""
+    paths = subprocess.run(
+        ["git", "ls-files", "-z", "--", "."], cwd=root, capture_output=True, check=True,
+    ).stdout.decode("utf-8").split("\0")
+    return frozenset(path for path in paths
+                     if re.fullmatch(r"[A-Za-z0-9_][A-Za-z0-9_./-]*", path) and "/." not in path)
+
+
 def preview_worker(directory):
     """Tie the preview worker and its offline cache to the served web files."""
-    root = Path(directory)
+    root = Path(directory).resolve()
     worker = root / "sw.js"
     source = worker.read_bytes()
     revision = sha256()
-    for path in sorted(root.rglob("*")):
-        if path.is_file():
+    for name in sorted(public_assets(root)):
+        path = root / name
+        if path.resolve() == path and path.is_file():
             data = source if path == worker else path.read_bytes()
-            revision.update(path.relative_to(root).as_posix().encode() + b"\0")
+            revision.update(name.encode() + b"\0")
             revision.update(sha256(data).digest())
     return f"self.smartBotPreviewRevision = '{revision.hexdigest()}';\n".encode() + source
 
@@ -61,6 +73,12 @@ class PreviewServer(ThreadingHTTPServer):
 
 
 class PreviewHandler(SimpleHTTPRequestHandler):
+    def __init__(self, *args, directory=WEB_ROOT, **kwargs):
+        super().__init__(*args, directory=Path(directory).resolve(), **kwargs)
+
+    def list_directory(self, path):
+        return self.send_error(404)
+
     def read_news_feed(self, url):
         publisher = urlsplit(url)
         connection = HTTPSConnection(publisher.netloc, timeout=8)
@@ -94,8 +112,19 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         elif self.path == REFRESH:
             body, content_type = REFRESH_PAGE.read_bytes(), "text/html; charset=utf-8"
         elif self.path == WORKER:
+            root = Path(self.directory)
+            worker = root / WORKER.lstrip("/")
+            if worker.resolve() != worker or worker.name not in public_assets(root) or not worker.is_file():
+                return self.send_error(404)
             body, content_type = preview_worker(self.directory), "text/javascript; charset=utf-8"
         else:
+            root = Path(self.directory)
+            target = Path(self.translate_path(self.path))
+            if target == root and self.path.partition("?")[0] == "/":
+                target /= "index.html"
+            if (not target.is_relative_to(root) or target.relative_to(root).as_posix() not in public_assets(root)
+                    or target.resolve() != target or not target.is_file()):
+                return self.send_error(404)
             return super().send_head()
         self.send_response(200)
         self.send_header("Content-Type", content_type)
@@ -125,10 +154,11 @@ class PreviewHandler(SimpleHTTPRequestHandler):
         self.wfile.write(body)
 
     def log_request(self, code="-", size="-"):
-        if self.path.partition("?")[0] == f"{YOUTUBE_API}/search":
-            self.log_message('"%s %s/search %s" %s %s', self.command, YOUTUBE_API, self.request_version, code, size)
-            return
-        super().log_request(code, size)
+        self.log_message("HTTP %s %s", code, size)
+
+    def send_error(self, code, message=None, explain=None):
+        # The standard handler can echo a rejected request line in its error page and log.
+        super().send_error(code)
 
     def do_GET(self):
         path, _, query = self.path.partition("?")

@@ -33,3 +33,23 @@ test('an Android build without a hosted service can search and import RSS', asyn
     { path: '/assets/api/podcasts/feed', params: { url: feedUrl }, method: undefined },
   ]);
 });
+
+test('a hosted podcast service only receives validated public feed links', async t => {
+  const origin = 'https://smartbot.example';
+  const backend = 'https://podcasts.example';
+  globalThis.location = { origin, hostname: new URL(origin).hostname };
+  globalThis.document = { querySelector: () => ({ content: backend }) };
+  t.after(() => {
+    delete globalThis.location;
+    delete globalThis.document;
+  });
+  const fetch = t.mock.method(globalThis, 'fetch', async () => Response.json({ episodes: [] }));
+  const { loadPodcast } = await import('../web/podcast-provider.js?hosted');
+  await assert.rejects(loadPodcast('https://user:dummy-password@feeds.example/show.rss'), /public HTTPS podcast RSS link/);
+  assert.equal(fetch.mock.callCount(), 0);
+  const feed = 'https://feeds.example/show.rss';
+  await loadPodcast(feed);
+  const [url, request] = fetch.mock.calls[0].arguments;
+  assert.equal(url, `${backend}/api/podcasts/feed`);
+  assert.deepEqual(JSON.parse(request.body), { url: feed });
+});

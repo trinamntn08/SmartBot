@@ -238,6 +238,8 @@ The 0.2.0 debug build passed in the main checkout. Lint reported zero errors and
 
 ## Setup verification
 
+The November 29 credential audit closed exposure paths in preview logs and static files, hosted podcast feed requests, Android builds and legacy YouTube key storage, and Drive upload diagnostics. The redacted scan found no live credentials in the Git history, retained Actions logs, or GitHub APK artifacts examined. [Credential audit and verification](plans/credential-audit.md)
+
 The November 25 workflow update documented immediate GitHub pushes, task records, merging into `main`, and verification before each preview. The updated Markdown links and anchors passed local checks. The live branch check found no outstanding SmartBot work outside `main` before this documentation update.
 
 The remote branch check found all eight live `origin` branch tips in `main`. A check against the earlier Workspace checkout found the missing Books redesign commit `3bd8a40` on `origin/work`. The agent instructions and preview guide link to the [branch check](codex-setup.md#check-every-remote-branch).

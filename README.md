@@ -126,6 +126,8 @@ Verify the preview source, then run this from the repository root with Python 3 
 python3 scripts/preview.py --no-browser
 ```
 
+The preview and the Android build take public assets from the Git index under `web/`. Add new public files to the index before testing them. Keep provider secrets in the preview environment or the hosted service's secret settings.
+
 Run the web, preview API, and podcast-service suites from the repository root. The service uses Node.js 22. The web suite includes the offline asset inventory, route handling, and planner behavior.
 
 ```sh

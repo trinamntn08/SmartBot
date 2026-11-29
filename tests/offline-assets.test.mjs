@@ -9,6 +9,7 @@ const contents = (path) => readFile(new URL(path, webRoot), 'utf8');
 
 test('the service worker precaches the app entry, its local dependencies, and PDF data', async () => {
   let install;
+  let fetchAsset;
   let requests;
   const pdfCacheSource = await contents('vendor/pdfjs/cache-files.js');
   const context = vm.createContext({
@@ -18,6 +19,7 @@ test('the service worker precaches the app entry, its local dependencies, and PD
       registration: { scope: scope.href },
       addEventListener(event, listener) {
         if (event === 'install') install = listener;
+        if (event === 'fetch') fetchAsset = listener;
       },
     },
     importScripts(path) {
@@ -34,6 +36,15 @@ test('the service worker precaches the app entry, its local dependencies, and PD
   let installing;
   install({ waitUntil(promise) { installing = promise; } });
   await installing;
+
+  for (const request of [
+    new Request(new URL('api/youtube', scope), { method: 'POST', body: '{"key":"dummy-credential"}' }),
+    new Request(new URL('api/youtube/status', scope)),
+    new Request(new URL('.env', scope)),
+    new Request(new URL('app.js.map', scope)),
+  ]) {
+    fetchAsset({ request, respondWith() { assert.fail('The service worker handled a private request'); } });
+  }
 
   const cached = new Set(requests.map(({ url }) => url));
   for (const url of cached) {
