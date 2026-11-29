@@ -238,7 +238,7 @@ The 0.2.0 debug build passed in the main checkout. Lint reported zero errors and
 
 ## Setup verification
 
-The November 29 credential audit closed exposure paths in preview logs and static files, hosted podcast feed requests, Android builds and legacy YouTube key storage, and Drive upload diagnostics. The redacted scan found no live credentials in the Git history, retained Actions logs, or GitHub APK artifacts examined. [Credential audit and verification](plans/credential-audit.md)
+The November 29 credential audit closed exposure paths in preview logs and static files, hosted podcast feed requests, Android builds and legacy YouTube key storage, and Drive upload diagnostics. The redacted scan found no live credentials in the Git history, retained Actions logs, or GitHub APK artifacts examined. A clean Chromium profile and an Android 15 in-place update verified the credential handling with dummy keys. [Credential audit and verification](plans/credential-audit.md)
 
 The November 25 workflow update documented immediate GitHub pushes, task records, merging into `main`, and verification before each preview. The updated Markdown links and anchors passed local checks. The live branch check found no outstanding SmartBot work outside `main` before this documentation update.
 
