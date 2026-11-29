@@ -145,7 +145,7 @@ Open `android/` as a project if you prefer Android Studio. For a build with sign
 
 ### Build and upload an APK on request
 
-In Codex, ask **Build the SmartBot APK and upload it to Drive**. To run the same workflow yourself, use the repository root in a Bash environment on Linux, macOS, or WSL with its own JDK and Android SDK.
+In Codex, ask **Build the SmartBot APK and push it to ggdrive**. `ggdrive` means the dedicated SmartBot Google Drive folder. To run the same workflow yourself, use the repository root in a Bash environment on Linux, macOS, or WSL with its own JDK and Android SDK. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
 
 1. Install a JDK 17 or 21, Android SDK Platform 35, Build Tools 35.0.0, and rclone. Set `JAVA_HOME` and `ANDROID_HOME` to the installed directories. For updates, reuse the original debug keystore in `ANDROID_USER_HOME` (usually `~/.android` if the variable is unset).
 2. In Codex Cloud, follow the [SmartBot APK and Drive runbook](docs/codex-setup.md#build-and-upload-the-smartbot-apk-on-request). For a local Bash build with a saved rclone config, create the legacy `smartbot-drive` remote with `rclone config`. Choose the `drive` scope and use an account that can add files to the folder. Keep the rclone configuration and keystore outside the repository.
@@ -157,7 +157,7 @@ bash scripts/build-apk.sh
 
 The script runs Gradle build and lint, checks the APK signature and ZIP alignment, and uploads `SmartBot-debug-<commit>-<fingerprint>.apk`. Use the filename printed at the end to find the matching build in Drive. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
 
-For a local build without Drive authorization, run `bash scripts/build-apk.sh --build-only`. In native Windows, use the PowerShell Gradle command above and upload the generated `app-debug.apk` through Drive if needed.
+For a local build without Drive authorization, run `bash scripts/build-apk.sh --build-only`. In native Windows, use the PowerShell Gradle command above and upload the generated `app-debug.apk` to the dedicated folder if needed. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
 
 - See [current status](docs/status.md) and the [first web implementation plan](docs/plans/first-web-slice.md) for what works and the next milestone.
 - See the [Codex setup guide](docs/codex-setup.md) and [AGENTS.md](AGENTS.md) for project roles and working instructions.

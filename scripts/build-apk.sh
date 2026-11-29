@@ -25,12 +25,19 @@ fi
 
 if $upload; then
   folder_id=1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg
+  drive_flags=(--drive-root-folder-id "$folder_id")
   drive_remote=smartbot-drive:
-  if [[ ${RCLONE_CONFIG_SMARTBOT_DRIVE_TYPE:-} == drive ]]; then
+  if [[ -n ${CODEX_ENVIRONMENT_ID:-} || ${RCLONE_CONFIG_SMARTBOT_DRIVE_TYPE:-} == drive ]]; then
     drive_remote=smartbot_drive:
   fi
+
+  drive_remotes=$(rclone listremotes --long)
+  if ! grep -Eq "^${drive_remote}[[:blank:]]+drive$" <<< "$drive_remotes"; then
+    printf 'Configure %s as a Google Drive remote for the dedicated SmartBot folder.\n' "$drive_remote" >&2
+    exit 1
+  fi
   # Check access before spending time on the build.
-  rclone lsf "$drive_remote" --drive-root-folder-id "$folder_id" >/dev/null
+  rclone lsf "$drive_remote" "${drive_flags[@]}" >/dev/null
 fi
 
 bash android/gradlew -p android :app:assembleDebug :app:lintDebug
@@ -42,6 +49,6 @@ printf 'Built %s from %s\n' "$PWD/$apk" "$commit"
 if $upload; then
   apk_hash=$(git hash-object "$apk")
   filename="SmartBot-debug-${commit:0:12}-${apk_hash:0:12}.apk"
-  rclone copyto "$apk" "$drive_remote$filename" --drive-root-folder-id "$folder_id" --checksum --immutable
+  rclone copyto "$apk" "$drive_remote$filename" "${drive_flags[@]}" --checksum --immutable
   printf 'Uploaded %s to https://drive.google.com/drive/folders/%s\n' "$filename" "$folder_id"
 fi
