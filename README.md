@@ -24,7 +24,7 @@ The web app needs an initial online load at a given address to cache its files f
 
 Tap **+** beside **Books** to pick a PDF or text file. On Android, select **Drive** in the system file picker if it appears. In a browser, you can download a file from Drive first and then select it from your downloads.
 
-- New PDFs open in the original page layout, including scanned pages and illustrations. Use the magnifier to zoom in, then drag to see the edges. Select **Convert** to create an EPUB and read the text. After conversion, use **PDF** and **Text** in the reader toolbar to switch views.
+- New PDFs open in the original page layout, including scanned pages and illustrations. Pinch with two fingers to zoom in or out, or use the magnifier to choose a level from 50% to 400%. Select **Fit page** in the magnifier menu to see the whole page. Select **Convert** to create an EPUB and read the text. After conversion, use **PDF** and **Text** in the reader toolbar to switch views.
 - On Android, conversion uses offline optical character recognition (OCR) for Latin-script text on pages without selectable text. To convert a scanned book in a browser, run OCR first and import the resulting PDF. In the Books library, the **⋯** menu saves the original PDF or the converted EPUB.
 - For a text file, use UTF-8 or UTF-16 with a byte order mark. Book imports have no fixed size limit in SmartBot. Very large files depend on available device memory and storage.
 

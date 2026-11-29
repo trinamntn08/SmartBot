@@ -1,7 +1,7 @@
 import { loadReaderPreferences, saveReaderPreferences, saveBookPosition } from './library-repository.js';
 import { localDay } from './planner.js';
 import { pageStarts } from './book-pagination.js';
-import { renderPdfPages } from './pdf-reader.js';
+import { pdfZoomLevels, renderPdfPages } from './pdf-reader.js';
 
 const textSizes = [85, 100, 115, 130, 150, 175, 200];
 
@@ -55,7 +55,6 @@ export function renderReader(panel, book, activity, { title, focus, signal, mode
   panel.className = 'book-reader';
   panel.dataset.bookMode = mode;
   if (isPdf) delete panel.dataset.readerColor;
-  delete panel.dataset.zoomed;
   panel.innerHTML = `
     <header class="book-toolbar">
       <div class="book-toolbar-row">
@@ -67,8 +66,8 @@ export function renderReader(panel, book, activity, { title, focus, signal, mode
           ${book.originalName ? `<button type="button" class="book-tool" data-reading-mode
             aria-label="${modeLabel}" title="${modeLabel}">${isPdf ? (book.count ? 'Text' : 'Convert') : 'PDF'}</button>` : ''}
           ${isPdf ? `<button type="button" class="book-tool" data-zoom disabled
-            aria-label="Zoom in" title="Zoom in">
-            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5M8 10.5h5"/><path data-zoom-plus d="M10.5 8v5"/></svg>
+            aria-label="Zoom" title="Zoom" aria-expanded="false" aria-controls="pdf-zoom-levels">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 5 5M8 10.5h5m-2.5-2.5v5"/></svg>
           </button>` : `<button type="button" class="book-tool" data-settings aria-label="Reading settings"
             title="Reading settings" aria-expanded="false" aria-controls="reader-settings">Aa</button>`}
           <button type="button" class="book-tool" data-focus aria-label="Enter full view" title="Enter full view">
@@ -76,7 +75,12 @@ export function renderReader(panel, book, activity, { title, focus, signal, mode
           </button>
         </div>
       </div>
-      ${isPdf ? '' : `<section class="book-settings" id="reader-settings" aria-labelledby="reader-settings-title" hidden>
+      ${isPdf ? `<div class="book-options-panel book-pdf-zoom-levels" id="pdf-zoom-levels"
+        role="group" aria-label="PDF zoom levels" hidden>
+        <output data-zoom-custom aria-label="Current zoom" hidden></output>
+        ${pdfZoomLevels.map(level => `<button type="button" class="book-tool" data-zoom-level="${level}"
+          aria-pressed="${level === 100}">${level === 100 ? 'Fit page' : `${level}%`}</button>`).join('')}
+      </div>` : `<section class="book-settings" id="reader-settings" aria-labelledby="reader-settings-title" hidden>
         <header>
           <h2 id="reader-settings-title" tabindex="-1">Reading settings</h2>
           <button type="button" class="book-tool" data-close-settings aria-label="Close reading settings">

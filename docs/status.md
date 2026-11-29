@@ -1,12 +1,12 @@
 # SmartBot status
 
-Last updated November 28, 2026.
+Last updated November 29, 2026.
 
 ## Current state
 
 - SmartBot now separates route resolution, active screen cleanup, the Listen header, the Assistant stylesheet, and Python and Android request handling. The runtime architecture documents those boundaries and the existing local data and offline update contracts. [Architecture](product-plan.md#architecture) · [Refactor record](plans/refactor.md)
 
-- **Books** opens newly imported PDFs in their original layout, including scanned pages. Use the magnifier to zoom and **Previous** or **Next** to turn pages. **Convert** creates the EPUB. Once converted, use **PDF** and **Text** in the toolbar to switch modes. The mode and reading position reopen offline. Converted books keep their existing text position, and conversions with source-page markers carry the position between modes.
+- **Books** opens newly imported PDFs in their original layout, including scanned pages. Pinch with two fingers or choose a zoom level from 50% to 400% in the magnifier menu. **Fit page** restores the full page. Use **Previous** or **Next** to turn pages. **Convert** creates the EPUB. Once converted, use **PDF** and **Text** in the toolbar to switch modes. The mode and reading position reopen offline. Converted books keep their existing text position, and conversions with source-page markers carry the position between modes.
 
 - Android adds **Translate** to the text selection menu in Books. It may appear under the menu’s three dots. Tapping it opens Google Translate with the selected text and the phone’s language as the initial target. You can change the target in Google Translate. The handoff uses Android’s standard text-processing action, which can also appear in other apps that support it.
 
@@ -33,6 +33,8 @@ Last updated November 28, 2026.
 - The [personal workspace plan](plans/personal-workspace.md) expands the scope to in-app reading, GPT questions by text and voice, and news. The daily plan remains available as part of the workspace.
 
 ## Web app verification
+
+November 29, 2026. With an emulated touchscreen in Chromium, a two-page PDF passed live pinch in both directions, zoom anchored at the touch midpoint, one-finger panning, gesture cancellation, and page turns at the selected zoom. The magnifier menu passed touch and keyboard checks, including Fit page, and fit at 320 CSS pixels and in phone landscape. All 41 web tests, eight podcast-service tests, JavaScript syntax checks, and diff checks passed. Fifteen Python tests passed with the Windows-only test skipped. Physical Android testing is pending.
 
 November 28, 2026. Chromium verified a fresh offline-capable install and a same-origin upgrade from `30ea3e0` to `fc5f7d3` with an older tab open. Saved routine, existing book positions, saved News, appearance, Workspace layout, empty watchlist, and podcast position carried through. PDF and Text switching, original PDF and EPUB export, and controlled podcast playback across navigation passed. The 41 web, 15 Python, and eight podcast-service tests passed. The Windows-only DPAPI test was skipped on Linux. [Measurements and check details](plans/refactor.md#step-records)
 

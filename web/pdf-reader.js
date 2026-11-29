@@ -2,6 +2,16 @@ import { getOriginal, savePdfPage } from './library-repository.js';
 import { openPdf, pageText } from './pdf-book.js';
 import { localDay } from './planner.js';
 
+export const pdfZoomLevels = [50, 75, 100, 125, 150, 200, 250, 300, 400];
+
+function pinchGeometry([first, second]) {
+  return {
+    x: (first.clientX + second.clientX) / 2,
+    y: (first.clientY + second.clientY) / 2,
+    distance: Math.hypot(first.clientX - second.clientX, first.clientY - second.clientY),
+  };
+}
+
 export async function renderPdfPages(panel, book, activity, {
   page, frame, previous, next, finish, sectionLabel, progress, signal, reading, showError,
 }) {
@@ -9,6 +19,9 @@ export async function renderPdfPages(panel, book, activity, {
   const status = frame.querySelector('.book-pdf-status');
   const text = frame.querySelector('[data-pdf-text]');
   const zoom = panel.querySelector('[data-zoom]');
+  const zoomLevels = panel.querySelector('#pdf-zoom-levels');
+  const zoomOptions = [...zoomLevels.querySelectorAll('[data-zoom-level]')];
+  const customZoom = zoomLevels.querySelector('[data-zoom-custom]');
   const mode = panel.querySelector('[data-reading-mode]');
   let canvas = sheet.querySelector('canvas');
   let documentTask;
@@ -16,47 +29,96 @@ export async function renderPdfPages(panel, book, activity, {
   let pdf;
   let current;
   let lastLayout;
-  let zoomed = false;
-  let busy = true;
+  let scale = 1;
+  let fitPage;
+  let pinch;
+  let changingPage = true;
   let finished = false;
 
   previous.disabled = next.disabled = true;
 
   function layout() {
-    return `${frame.clientWidth},${frame.clientHeight},${devicePixelRatio},${zoomed}`;
+    return `${frame.offsetWidth},${frame.offsetHeight},${devicePixelRatio},${scale}`;
+  }
+
+  function frameCenter() {
+    const { left, top } = frame.getBoundingClientRect();
+    return { x: left + frame.clientWidth / 2, y: top + frame.clientHeight / 2 };
+  }
+
+  function pagePosition({ x, y }) {
+    const bounds = canvas.getBoundingClientRect();
+    return { x: (x - bounds.left) / bounds.width, y: (y - bounds.top) / bounds.height };
+  }
+
+  function sizeCanvas() {
+    canvas.style.width = `${fitPage.width * scale}px`;
+    canvas.style.height = `${fitPage.height * scale}px`;
+  }
+
+  function keepPagePosition(position, { x, y }) {
+    const bounds = canvas.getBoundingClientRect();
+    frame.scrollLeft += bounds.left + position.x * bounds.width - x;
+    frame.scrollTop += bounds.top + position.y * bounds.height - y;
+  }
+
+  function updateZoomControls() {
+    const percent = Math.round(scale * 100);
+    const selected = zoomOptions.find(option => Number(option.dataset.zoomLevel) === percent);
+    const label = percent === 100 ? 'Fit page' : `${percent}%`;
+    zoom.title = `Zoom (${label})`;
+    zoom.setAttribute('aria-label', zoom.title);
+    for (const option of zoomOptions) option.setAttribute('aria-pressed', String(option === selected));
+    customZoom.hidden = Boolean(selected);
+    customZoom.value = selected ? '' : label;
   }
 
   async function paint(source, resetScroll) {
-    const { clientWidth, clientHeight } = frame;
+    const { offsetWidth, offsetHeight } = frame;
+    const renderScale = scale;
     const size = layout();
     const original = source.getViewport({ scale: 1 });
-    const fit = Math.min(Math.max(1, clientWidth - 2) / original.width,
-      Math.max(1, clientHeight - 2) / original.height);
-    const viewport = source.getViewport({ scale: fit * (zoomed ? 2.5 : 1) });
+    const fit = Math.min(Math.max(1, offsetWidth - 2) / original.width,
+      Math.max(1, offsetHeight - 2) / original.height);
+    const viewport = source.getViewport({ scale: fit * renderScale });
     // Keep the backing canvas within a predictable memory budget on phones.
     const ratio = Math.min(devicePixelRatio || 1, 3072 / Math.max(viewport.width, viewport.height),
       Math.sqrt(6_000_000 / (viewport.width * viewport.height)));
     const display = document.createElement('canvas');
     display.width = Math.max(1, Math.ceil(viewport.width * ratio));
     display.height = Math.max(1, Math.ceil(viewport.height * ratio));
-    display.style.width = `${viewport.width}px`;
-    display.style.height = `${viewport.height}px`;
     display.setAttribute('role', 'img');
     display.setAttribute('aria-label', `Original PDF page ${source.pageNumber}`);
 
-    renderTask = source.render({
-      canvasContext: display.getContext('2d', { alpha: false }), viewport,
-      transform: [ratio, 0, 0, ratio, 0, 0],
-    });
-    await renderTask.promise;
-    if (signal.aborted) return;
-    renderTask = undefined;
+    try {
+      renderTask = source.render({
+        canvasContext: display.getContext('2d', { alpha: false }), viewport,
+        transform: [ratio, 0, 0, ratio, 0, 0],
+      });
+      await renderTask.promise;
+    } catch (error) {
+      display.width = display.height = 0;
+      throw error;
+    } finally {
+      renderTask = undefined;
+    }
+    if (signal.aborted) {
+      display.width = display.height = 0;
+      return;
+    }
+
+    const center = frameCenter();
+    const position = resetScroll ? null : pagePosition(center);
     lastLayout = size;
+    fitPage = { width: original.width * fit, height: original.height * fit };
     canvas.replaceWith(display);
     canvas.width = canvas.height = 0;
     canvas = display;
+    sizeCanvas();
     sheet.hidden = false;
-    if (resetScroll) {
+    if (position) {
+      keepPagePosition(position, frameCenter());
+    } else {
       frame.scrollTop = 0;
       frame.scrollLeft = Math.max(0, (frame.scrollWidth - frame.clientWidth) / 2);
     }
@@ -82,18 +144,17 @@ export async function renderPdfPages(panel, book, activity, {
     finish.hidden = !next.hidden;
   }
 
-  async function redraw(resetScroll = false) {
-    if (signal.aborted || busy || !current || lastLayout === layout()) return;
-    busy = true;
+  async function redraw() {
+    const size = layout();
+    if (signal.aborted || changingPage || renderTask || pinch || !current || lastLayout === size) return;
     try {
-      await paint(current, resetScroll);
+      await paint(current, false);
     } catch {
       if (!signal.aborted) {
-        lastLayout = layout();
+        lastLayout = size;
         showError('Could not resize this PDF page.');
       }
     } finally {
-      busy = false;
       void redraw();
     }
   }
@@ -103,11 +164,11 @@ export async function renderPdfPages(panel, book, activity, {
   }
 
   async function turnPage(step, button) {
-    if (busy || mode.disabled || !current) return;
+    if (changingPage || renderTask || pinch || mode.disabled || !current) return;
     const number = current.pageNumber;
     const target = number + step;
     if (target < 1 || target > pdf.numPages) return;
-    busy = true;
+    changingPage = true;
     showError('');
     try {
       await showPage(target);
@@ -118,7 +179,7 @@ export async function renderPdfPages(panel, book, activity, {
     } catch {
       if (!signal.aborted) showError(`Could not open page ${target}. Try again.`);
     } finally {
-      busy = false;
+      changingPage = false;
       void redraw();
     }
   }
@@ -126,7 +187,7 @@ export async function renderPdfPages(panel, book, activity, {
   previous.addEventListener('click', () => void turnPage(-1, previous));
   next.addEventListener('click', () => void turnPage(1, next));
   page.addEventListener('keydown', (event) => {
-    if (zoomed || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (scale > 1 || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     if (['ArrowLeft', 'PageUp'].includes(event.key)) {
       event.preventDefault();
       void turnPage(-1);
@@ -136,7 +197,7 @@ export async function renderPdfPages(panel, book, activity, {
     }
   });
   finish.addEventListener('click', async () => {
-    if (busy || finished) return;
+    if (changingPage || renderTask || pinch || finished) return;
     finished = true;
     showError('');
     try {
@@ -149,16 +210,78 @@ export async function renderPdfPages(panel, book, activity, {
       showError('Could not update the activity report. Try again.');
     }
   });
-  zoom.addEventListener('click', () => {
-    if (busy) return;
-    zoomed = !zoomed;
-    panel.dataset.zoomed = String(zoomed);
-    const label = zoomed ? 'Fit page' : 'Zoom in';
-    zoom.title = label;
-    zoom.setAttribute('aria-label', label);
+  function toggleZoomLevels(open, restoreFocus = false) {
+    zoomLevels.hidden = !open;
+    zoom.setAttribute('aria-expanded', String(open));
+    if (open) {
+      const selected = zoomLevels.querySelector('[aria-pressed="true"]');
+      (selected ?? zoomLevels.querySelector('[data-zoom-level="100"]')).focus({ preventScroll: true });
+    } else if (restoreFocus) {
+      zoom.focus({ preventScroll: true });
+    }
+  }
+
+  updateZoomControls();
+  zoom.addEventListener('click', () => toggleZoomLevels(zoomLevels.hidden, true));
+  zoomLevels.addEventListener('click', (event) => {
+    const option = event.target.closest('[data-zoom-level]');
+    if (!option || changingPage || pinch) return;
+    const center = frameCenter();
+    const position = pagePosition(center);
+    scale = Number(option.dataset.zoomLevel) / 100;
+    sizeCanvas();
+    keepPagePosition(position, center);
+    updateZoomControls();
+    toggleZoomLevels(false, true);
     showError('');
-    void redraw(true);
+    void redraw();
   });
+  function dismissZoomLevels(event) {
+    if (!zoomLevels.hidden && !zoomLevels.contains(event.target) && !zoom.contains(event.target)) {
+      toggleZoomLevels(false);
+    }
+  }
+  panel.addEventListener('pointerdown', dismissZoomLevels, { signal });
+  panel.addEventListener('click', dismissZoomLevels, { signal });
+  panel.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !zoomLevels.hidden) {
+      event.preventDefault();
+      toggleZoomLevels(false, true);
+    }
+  }, { signal });
+
+  function endPinch() {
+    if (!pinch) return;
+    pinch = undefined;
+    updateZoomControls();
+    void redraw();
+  }
+
+  frame.addEventListener('touchstart', (event) => {
+    if (changingPage || !current || event.touches.length !== 2) {
+      endPinch();
+      return;
+    }
+    const touches = Array.from(event.touches);
+    if (!touches.every(touch => frame.contains(touch.target))) return;
+    if (event.cancelable) event.preventDefault();
+    const geometry = pinchGeometry(touches);
+    pinch = { distance: Math.max(1, geometry.distance), scale, position: pagePosition(geometry) };
+    showError('');
+  }, { passive: false, signal });
+  frame.addEventListener('touchmove', (event) => {
+    if (!pinch || event.touches.length !== 2) return;
+    if (event.cancelable) event.preventDefault();
+    const geometry = pinchGeometry(event.touches);
+    const min = pdfZoomLevels[0] / 100;
+    const max = pdfZoomLevels.at(-1) / 100;
+    // Scale the existing bitmap until the gesture ends and PDF.js can sharpen it.
+    scale = Math.min(max, Math.max(min, pinch.scale * geometry.distance / pinch.distance));
+    sizeCanvas();
+    keepPagePosition(pinch.position, geometry);
+  }, { passive: false, signal });
+  frame.addEventListener('touchend', endPinch, { passive: true, signal });
+  frame.addEventListener('touchcancel', endPinch, { passive: true, signal });
 
   const observer = new ResizeObserver(() => void redraw());
   observer.observe(frame);
@@ -193,7 +316,7 @@ export async function renderPdfPages(panel, book, activity, {
     showError(passwordCode && cause?.code === passwordCode ? 'Unlock this file before opening it in SmartBot.' :
       'Could not open the original PDF. Try opening the book again or reimport the file.');
   } finally {
-    busy = false;
+    changingPage = false;
     void redraw();
   }
 }

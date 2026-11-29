@@ -190,6 +190,28 @@ body:has(.book-reader) #view {
   background: var(--page-active);
 }
 
+.book-reader[data-book-mode="pdf"] .book-page-frame {
+  touch-action: pan-x pan-y;
+  overflow-anchor: none;
+}
+
+.book-pdf-zoom-levels {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.25rem;
+  inline-size: min(16rem, calc(100% - 1rem));
+}
+
+.book-pdf-zoom-levels output {
+  grid-column: 1 / -1;
+  text-align: center;
+}
+
+.book-pdf-zoom-levels .book-tool[aria-pressed="true"] {
+  border-color: var(--page-accent);
+  background: var(--page-active);
+}
+
 .book-pdf-sheet {
   display: flex;
   min-width: 100%;
@@ -201,6 +223,8 @@ body:has(.book-reader) #view {
 .book-pdf-sheet canvas {
   display: block;
   margin: auto;
+  /* Keep touches on the sheet when PDF.js replaces the canvas. */
+  pointer-events: none;
   background: white;
   box-shadow: 0 1px 2px rgb(0 0 0 / 18%);
 }
@@ -208,7 +232,6 @@ body:has(.book-reader) #view {
 .book-pdf-status { margin: 1rem; text-align: center; color: var(--page-muted); }
 .book-mode-status { margin: 0.25rem 0; color: var(--page-muted); font-size: 0.875rem; }
 .book-mode-status:empty { margin: 0; }
-.book-reader[data-zoomed="true"] [data-zoom-plus] { display: none; }
 
 .book-measure-frame {
   position: absolute;
