@@ -77,7 +77,7 @@ $signingFile = (Resolve-Path -LiteralPath 'C:\path\to\original-drive\debug.keyst
 [Convert]::ToBase64String([IO.File]::ReadAllBytes($signingFile)) | gh secret set SMARTBOT_DRIVE_KEYSTORE_BASE64 --repo trinamntn08/SmartBot
 ```
 
-Open **Build SmartBot APK**, choose **Run workflow**, and select `main`. The runner uses the full Git history to compute the build code and checks the APK against the original Drive certificate before it makes the file available under **Artifacts**. Sign in to GitHub to download the `.apk`. Drive publishing uses the [dedicated workflow below](#build-and-upload-the-smartbot-apk-on-request). [Build SmartBot APK workflow](https://github.com/trinamntn08/SmartBot/actions/workflows/android-apk.yml)
+Open **Build SmartBot APK**, choose **Run workflow**, and select `main`. The runner uses the full Git history to compute the build code and checks the APK against the original Drive certificate before it makes `smartbot_v0.YYMMDD.HHMMSSmmm.apk` available under **Artifacts**. The version comes from the UTC build time. Sign in to GitHub to download the `.apk`. Drive publishing uses the [dedicated workflow below](#build-and-upload-the-smartbot-apk-on-request). [Build SmartBot APK workflow](https://github.com/trinamntn08/SmartBot/actions/workflows/android-apk.yml)
 
 ## Build and upload the SmartBot APK on request
 

@@ -112,7 +112,7 @@ GPT and Gemini require the Python preview server and outbound HTTPS to `api.open
 
 ## Install on Android
 
-1. On a phone running Android 8.0 or newer, download the latest verified APK from the SmartBot folder. Compare the numeric build code after the version in the filename when several builds share the same version. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
+1. On a phone running Android 8.0 or newer, download the latest verified APK from the SmartBot folder. New APK filenames contain the UTC build date and time, and the same version appears at the bottom of **Settings**. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
 2. Open the APK from Downloads and tap **Install** or **Update**. If Android prompts for permission, allow **Install unknown apps** for the app that opened the file, then return to the installer. [Android installation help](https://support.google.com/pixelphone/answer/7391672)
 3. Open **SmartBot** from the launcher. To check offline use, download or copy a `.txt` book to the phone, turn on airplane mode, import the book in **Books**, then advance a page and reopen SmartBot to check that it resumes there.
 
@@ -159,9 +159,9 @@ In Codex, ask **Build the SmartBot APK and push it to ggdrive**. `ggdrive` means
 bash scripts/build-apk.sh
 ```
 
-The script runs Gradle build and lint and verifies the APK's signing certificate, package ID, version, and ZIP alignment before uploading `SmartBot-<version>-<build-code>-<commit>-<fingerprint>.apk`. Use the filename printed at the end to find the matching build in Drive. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
+The script generates a version from the UTC build time, runs Gradle build and lint, and verifies the APK's signing certificate, package ID, version, and ZIP alignment. GitHub Actions and Drive use the filename `smartbot_v0.YYMMDD.HHMMSSmmm.apk`. Use the filename printed at the end to find the matching build in Drive. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
 
-For a verified APK without a Drive upload, run `bash scripts/build-apk.sh --build-only`. In native Windows, use the PowerShell Gradle command above, then run `python scripts/verify_apk.py android/app/build/outputs/apk/debug/app-debug.apk` before sharing the APK with Drive users. The verifier rejects APKs built with a different debug key.
+For a verified APK without a Drive upload, run `bash scripts/build-apk.sh --build-only`. The named APK is saved in `android/app/build/outputs/apk/debug/`. To choose another directory, pass it after `--build-only`. The native Windows Gradle command above is for development builds. GitHub Actions also produces the verified, versioned APK.
 
 - See [current status](docs/status.md) and the [first web implementation plan](docs/plans/first-web-slice.md) for what works and the next milestone.
 - See the [Codex setup guide](docs/codex-setup.md) and [AGENTS.md](AGENTS.md) for project roles and working instructions.

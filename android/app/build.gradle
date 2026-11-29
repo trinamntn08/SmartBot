@@ -6,8 +6,9 @@ def podcastApi = providers.gradleProperty('smartbotPodcastApi')
         .orElse(providers.environmentVariable('SMARTBOT_PODCAST_API')).getOrElse('')
 def youtubeApi = providers.gradleProperty('smartbotYoutubeApi')
         .orElse(providers.environmentVariable('SMARTBOT_YOUTUBE_API')).getOrElse('')
-def appVersion = providers.fileContents(rootProject.layout.projectDirectory.file('../web/version.txt'))
-        .asText.get().trim()
+def appVersion = providers.environmentVariable('SMARTBOT_APK_VERSION')
+        .orElse(providers.fileContents(rootProject.layout.projectDirectory.file('../web/version.txt')).asText)
+        .get().trim()
 def appVersionCode = providers.exec {
     workingDir rootProject.projectDir
     commandLine 'git', 'rev-list', '--first-parent', '--count', 'HEAD'

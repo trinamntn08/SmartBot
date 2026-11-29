@@ -55,14 +55,20 @@ final class AppAssetRouter {
         if (uri.getPath().startsWith(tuoitrePrefix)) {
             return NewsFeed.readTuoitre(uri.getPath().substring(tuoitrePrefix.length()));
         }
+        if ((ASSET_PATH + "version.txt").equals(uri.getPath())) {
+            return uncachedText("text/plain", BuildConfig.VERSION_NAME);
+        }
         if ((ASSET_PATH + "sw.js").equals(uri.getPath())) {
             // The APK already supplies these files offline. Avoid caching them across APK updates.
-            byte[] body = "// SmartBot's Android assets are bundled with the app."
-                    .getBytes(StandardCharsets.UTF_8);
-            return new WebResourceResponse("text/javascript", "UTF-8", 200, "OK",
-                    Collections.singletonMap("Cache-Control", "no-store"), new ByteArrayInputStream(body));
+            return uncachedText("text/javascript", "// SmartBot's Android assets are bundled with the app.");
         }
         return assetLoader.shouldInterceptRequest(uri);
+    }
+
+    private static WebResourceResponse uncachedText(String contentType, String text) {
+        return new WebResourceResponse(contentType, "UTF-8", 200, "OK",
+                Collections.singletonMap("Cache-Control", "no-store"),
+                new ByteArrayInputStream(text.getBytes(StandardCharsets.UTF_8)));
     }
 
     static boolean isAppAsset(Uri uri) {
