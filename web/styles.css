@@ -1594,3 +1594,10 @@ body:has(dialog[open]) .youtube-video { visibility: hidden; }
 }
 
 .settings-status:empty { margin: 0; }
+
+.settings-version {
+  margin: 1.5rem 0 0;
+  color: var(--muted);
+  font-size: 0.875rem;
+  text-align: center;
+}

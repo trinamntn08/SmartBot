@@ -143,6 +143,19 @@ function progress() {
     }).join('')}</ul>`;
 }
 
+async function showAppVersion(label) {
+  try {
+    const response = await fetch(new URL('./version.txt', import.meta.url));
+    if (!response.ok) return;
+    const version = (await response.text()).trim();
+    if (!version) return;
+    label.textContent = `Version ${version}`;
+    label.hidden = false;
+  } catch {
+    // Settings remains usable if the version file cannot be read.
+  }
+}
+
 function render(focusHeading = false) {
   loadActivity = undefined;
   const dispose = disposeView;
@@ -212,6 +225,8 @@ function render(focusHeading = false) {
     renderWorkspaceSettings(view);
     renderNewsSettings(view);
     renderAssistantSettings(view);
+    view.insertAdjacentHTML('beforeend', '<p class="settings-version" hidden></p>');
+    void showAppVersion(view.lastElementChild);
   }
   else if (page === 'activities') view.innerHTML = preferences();
   else if (page === 'progress') view.innerHTML = progress();

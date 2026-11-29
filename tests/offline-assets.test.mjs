@@ -71,6 +71,7 @@ test('the service worker precaches the app entry, its local dependencies, and PD
   }
 
   await check('index.html');
+  await check('version.txt', 'Settings');
   await check('vendor/pdfjs/pdf.worker.min.js', 'PDF.js');
   for (const directory of ['cmaps', 'standard_fonts']) {
     const root = `vendor/pdfjs/${directory}/`;
