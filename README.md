@@ -143,6 +143,10 @@ Verify the preview source before rebuilding the Android debug APK for preview. U
 
 Open `android/` as a project if you prefer Android Studio. For a build with signature and alignment verification, run `bash scripts/build-apk.sh --build-only`. See [Architecture](docs/product-plan.md#architecture) for module ownership, provider entry points, and storage. The [Android APK plan](docs/plans/android-apk-preview.md) records the packaging and checks.
 
+### Build an APK in GitHub Actions
+
+Run **Build SmartBot APK** from `main` and download the verified `.apk` from the run's **Artifacts** section. The first run needs the original Drive signing key in a repository Actions secret. [Workflow setup](docs/codex-setup.md#build-the-smartbot-apk-in-github-actions) · [Build SmartBot APK workflow](https://github.com/trinamntn08/SmartBot/actions/workflows/android-apk.yml)
+
 ### Build and upload an APK on request
 
 In Codex, ask **Build the SmartBot APK and push it to ggdrive**. `ggdrive` means the dedicated SmartBot Google Drive folder. To run the same workflow yourself, use the repository root in a Bash environment on Linux, macOS, or WSL with its own JDK and Android SDK. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)

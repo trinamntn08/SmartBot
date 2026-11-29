@@ -68,6 +68,17 @@ If rclone cannot find the remote, check the exact `TYPE` key, the literal value 
 
 [rclone browser authorization](https://rclone.org/remote_setup/) · [Codex Cloud environment variables](https://learn.chatgpt.com/docs/environments/cloud-environments#configure-environment-variables-and-network-secrets)
 
+## Build the SmartBot APK in GitHub Actions
+
+Add the original `debug.keystore` used for the November 28 Drive release as the `SMARTBOT_DRIVE_KEYSTORE_BASE64` repository Actions secret. Encode the file as Base64 and store the value directly in GitHub. With GitHub CLI already authenticated, PowerShell can pipe the value to GitHub without printing it. Replace the path with the original Drive keystore's location. [Repository Actions secrets](https://github.com/trinamntn08/SmartBot/settings/secrets/actions) · [GitHub secret setup](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
+
+```powershell
+$signingFile = (Resolve-Path -LiteralPath 'C:\path\to\original-drive\debug.keystore').Path
+[Convert]::ToBase64String([IO.File]::ReadAllBytes($signingFile)) | gh secret set SMARTBOT_DRIVE_KEYSTORE_BASE64 --repo trinamntn08/SmartBot
+```
+
+Open **Build SmartBot APK**, choose **Run workflow**, and select `main`. The runner uses the full Git history to compute the build code and checks the APK against the original Drive certificate before it makes the file available under **Artifacts**. Sign in to GitHub to download the `.apk`. Drive publishing uses the [dedicated workflow below](#build-and-upload-the-smartbot-apk-on-request). [Build SmartBot APK workflow](https://github.com/trinamntn08/SmartBot/actions/workflows/android-apk.yml)
+
 ## Build and upload the SmartBot APK on request
 
 Ask **Build the latest SmartBot APK and push it to ggdrive**. For SmartBot, `ggdrive` always means the dedicated SmartBot Google Drive folder. Use its exact folder ID for any Drive operation. If access fails, report the failure and stop the Drive operation. For an explicitly local or build-only request, use `bash scripts/build-apk.sh --build-only`. [SmartBot APK folder](https://drive.google.com/drive/folders/1fsFrBfhXqu2BNwO7lFyNC0tZbvt5eqeg)
