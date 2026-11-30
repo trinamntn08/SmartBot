@@ -3,6 +3,7 @@ import { fetchCryptoQuote } from './market-crypto.js';
 import { marketRepository } from './market-repository.js';
 import { marketQuote, renderMarketQuote, renderPriceChart } from './market-chart.js';
 import { defaultMarkets, searchMarkets } from './market-symbols.js';
+import { enableWatchlistReordering } from './market-watchlist-reorder.js';
 
 const ranges = [
   ['4h', '4h', '4 hours'], ['1d', '1D', '1 day'],
@@ -70,6 +71,8 @@ export function renderMarkets(view, focusHeading) {
         <p class="market-search-status" role="status"></p>
       </form>
       <p class="market-empty" role="status" hidden>Your watchlist is empty. Add a symbol to get started.</p>
+      <p class="market-reorder-status visually-hidden" role="status"></p>
+      <p id="market-reorder-instructions" class="visually-hidden">Press and hold to drag. Use Alt and the Up or Down arrow to move this row with a keyboard.</p>
       <div class="market-watchlist-quotes">
         <div class="market-watchlist-labels" aria-hidden="true">
           <span>Symbol</span><span>Last price / Day change</span>
@@ -120,6 +123,7 @@ export function renderMarkets(view, focusHeading) {
   const watchlist = view.querySelector('.market-watchlist');
   const watchlistQuotes = watchlist.querySelector('.market-watchlist-quotes');
   const items = watchlist.querySelector('.market-watchlist-items');
+  const reorderStatus = watchlist.querySelector('.market-reorder-status');
   const add = watchlist.querySelector('.market-add');
   const back = view.querySelector('.market-back');
   const empty = view.querySelector('.market-empty');
@@ -161,7 +165,9 @@ export function renderMarkets(view, focusHeading) {
 
   function makeRow(listing) {
     const item = document.createElement('li');
-    item.innerHTML = `<button type="button" class="market-row">
+    item.dataset.symbol = listing.symbol;
+    item.innerHTML = `<button type="button" class="market-row"
+        aria-describedby="market-reorder-instructions" aria-keyshortcuts="Alt+ArrowUp Alt+ArrowDown">
         <span class="market-row-mark" aria-hidden="true"></span>
         <span class="market-row-instrument"><strong></strong><span></span></span>
         <span class="market-row-quote">
@@ -191,6 +197,21 @@ export function renderMarkets(view, focusHeading) {
     items.replaceChildren(...Array.from(rows.values(), row => row.item));
     empty.hidden = rows.size > 0;
     watchlistQuotes.hidden = !rows.size;
+  }
+
+  function moveListing(source, before) {
+    const { symbol } = source.dataset;
+    const { label } = rows.get(symbol).listing;
+    const saved = marketRepository.moveSaved(symbol, before?.dataset.symbol ?? null);
+    reorderStatus.classList.toggle('visually-hidden', saved);
+    if (!saved) {
+      reorderStatus.textContent = 'This device could not save the watchlist order.';
+      return false;
+    }
+    setListings();
+    const position = Array.from(rows.keys()).indexOf(symbol) + 1;
+    reorderStatus.textContent = `${label} moved to position ${position} of ${rows.size}.`;
+    return true;
   }
 
   async function loadBundled(row) {
@@ -487,6 +508,7 @@ export function renderMarkets(view, focusHeading) {
   document.addEventListener('visibilitychange', refreshTrades);
   const quoteTimer = window.setInterval(refreshTrades, cryptoRefreshInterval);
   setListings();
+  enableWatchlistReordering(items, moveListing, signal);
   if (focusHeading) view.querySelector('h1').focus();
   refreshWatchlist();
   return () => {

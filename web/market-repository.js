@@ -17,9 +17,39 @@ function readWatchlist() {
     return {
       added: Array.isArray(added) ? added : [],
       removed: Array.isArray(value?.removed) ? value.removed : [],
+      order: Array.isArray(value?.order) ? value.order : [],
     };
   } catch {
-    return { added: [], removed: [] };
+    return { added: [], removed: [], order: [] };
+  }
+}
+
+function listingsInOrder({ added, removed, order }) {
+  const hidden = new Set(removed);
+  const seen = new Set(defaults);
+  const custom = added.flatMap(entry => {
+    const listing = marketSymbol(entry?.symbol, entry?.name);
+    if (!listing || seen.has(listing.symbol)) return [];
+    seen.add(listing.symbol);
+    return [listing];
+  });
+  const visible = [...defaultMarkets.filter(({ symbol }) => !hidden.has(symbol)), ...custom];
+  const remaining = new Map(visible.map(listing => [listing.symbol, listing]));
+  const ordered = [];
+  for (const symbol of order) {
+    if (!remaining.has(symbol)) continue;
+    ordered.push(remaining.get(symbol));
+    remaining.delete(symbol);
+  }
+  return [...ordered, ...remaining.values()];
+}
+
+function saveWatchlist(preferences) {
+  try {
+    localStorage.setItem(watchlistKey, JSON.stringify(preferences));
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -54,34 +84,31 @@ export const marketRepository = {
     }
   },
   watchlist() {
-    const { added, removed } = readWatchlist();
-    const hidden = new Set(removed);
-    const seen = new Set(defaults);
-    const custom = added.flatMap(entry => {
-      const listing = marketSymbol(entry?.symbol, entry?.name);
-      if (!listing || seen.has(listing.symbol)) return [];
-      seen.add(listing.symbol);
-      return [listing];
-    });
-    return [...defaultMarkets.filter(({ symbol }) => !hidden.has(symbol)), ...custom];
+    return listingsInOrder(readWatchlist());
   },
   setSaved(listing, saved) {
-    const { added, removed } = readWatchlist();
+    const preferences = readWatchlist();
     const { symbol, name } = listing;
-    const preferences = { added, removed };
     if (defaults.has(symbol)) {
-      preferences.removed = removed.filter(entry => entry !== symbol);
+      preferences.removed = preferences.removed.filter(entry => entry !== symbol);
       if (!saved) preferences.removed.push(symbol);
     } else {
-      preferences.added = added.filter(entry => entry?.symbol !== symbol);
+      preferences.added = preferences.added.filter(entry => entry?.symbol !== symbol);
       if (saved) preferences.added.push({ symbol, name });
     }
-    try {
-      localStorage.setItem(watchlistKey, JSON.stringify(preferences));
-      return true;
-    } catch {
-      return false;
-    }
+    if (!saved) preferences.order = preferences.order.filter(entry => entry !== symbol);
+    return saveWatchlist(preferences);
+  },
+  moveSaved(symbol, beforeSymbol) {
+    const preferences = readWatchlist();
+    const order = listingsInOrder(preferences).map(listing => listing.symbol);
+    const from = order.indexOf(symbol);
+    if (from < 0 || beforeSymbol === symbol) return false;
+    order.splice(from, 1);
+    const to = beforeSymbol === null ? order.length : order.indexOf(beforeSymbol);
+    if (to < 0) return false;
+    order.splice(to, 0, symbol);
+    return saveWatchlist({ ...preferences, order });
   },
   get(symbol) {
     try {

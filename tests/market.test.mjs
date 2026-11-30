@@ -61,7 +61,7 @@ test('Euronext charts use the market-local closing cutoff and retain ordered dai
   assert.deepEqual(atClose.prices.at(-1), { date: '2026-07-21', close: 11.065 });
 });
 
-test('the watchlist preserves older additions and can remove and restore every default', (context) => {
+test('the watchlist preserves older additions and saves reorders, removals, and restores', (context) => {
   const key = 'smartbot-market-watchlist';
   const entries = new Map([[key, JSON.stringify([{ symbol: 'NFLX', name: 'Netflix' }])]]);
   const original = Object.getOwnPropertyDescriptor(globalThis, 'localStorage');
@@ -79,6 +79,18 @@ test('the watchlist preserves older additions and can remove and restore every d
 
   const netflix = marketSymbol('NFLX', 'Netflix');
   assert.deepEqual(marketRepository.watchlist(), [...defaultMarkets, netflix]);
+  const [first, second, ...rest] = defaultMarkets;
+  assert(marketRepository.moveSaved(netflix.symbol, first.symbol));
+  assert(marketRepository.moveSaved(first.symbol, null));
+  const reordered = [netflix, second, ...rest, first];
+  assert.deepEqual(marketRepository.watchlist(), reordered);
+  assert(!marketRepository.moveSaved(first.symbol, 'MISSING'));
+  assert(!marketRepository.moveSaved('MISSING', null));
+  assert.deepEqual(marketRepository.watchlist(), reordered);
+  assert(marketRepository.setSaved(second, false));
+  assert(marketRepository.setSaved(second, true));
+  assert.deepEqual(marketRepository.watchlist(), [netflix, ...rest, first, second]);
+
   for (const listing of defaultMarkets) assert(marketRepository.setSaved(listing, false));
   assert.deepEqual(marketRepository.watchlist(), [netflix]);
   assert(marketRepository.setSaved(netflix, false));
