@@ -1,7 +1,7 @@
 import { fetchMarketHistory, fetchPrices, hasCandle } from './market-provider.js';
 import { fetchCryptoQuote } from './market-crypto.js';
 import { marketRepository } from './market-repository.js';
-import { renderMarketQuote, renderPriceChart } from './market-chart.js';
+import { marketQuote, renderMarketQuote, renderPriceChart } from './market-chart.js';
 import { defaultMarkets, searchMarkets } from './market-symbols.js';
 
 const ranges = [
@@ -22,30 +22,66 @@ const historySources = {
   euronext: ['Euronext', 'https://live.euronext.com/en'],
 };
 
+function preferBundled(bundled, saved) {
+  if (!bundled) return false;
+  if (!saved) return true;
+  const bundledClose = bundled.prices.at(-1);
+  const savedClose = saved.prices.at(-1);
+  return bundledClose.date > savedClose.date || (bundledClose.date === savedClose.date
+    && (bundled.prices.length > saved.prices.length || (hasCandle(bundledClose) && !hasCandle(savedClose))));
+}
+
+async function fetchLatestHistory(symbol, current, signal) {
+  let latest;
+  try {
+    latest = await fetchMarketHistory(symbol, signal);
+  } catch (error) {
+    if (signal.aborted || current || symbol.endsWith('-USD') || symbol.includes(':')) throw error;
+    latest = { prices: await fetchPrices(symbol, signal), source: 'alphaVantage' };
+  }
+  if (signal.aborted || (current && latest.prices.at(-1).date < current.prices.at(-1).date)) {
+    throw new Error('The market update is no longer current.');
+  }
+  return marketRepository.save(symbol, latest.prices, latest.source);
+}
+
+function isFresh(record) {
+  return marketRepository.isFresh(record) && record.source !== 'dolthub' && record.source !== 'alphaVantage';
+}
+
 export function renderMarkets(view, focusHeading) {
   const lastChart = marketRepository.lastChart();
   let range = ranges.some(([value]) => value === lastChart?.range) ? lastChart.range : '30';
   let chartStyle = lastChart?.style === 'candles' ? 'candles' : 'line';
-  view.innerHTML = `<div class="market-heading">
-      <h1 tabindex="-1">Markets</h1>
-      <div class="market-ticker">
-        <label for="market-symbol">Watchlist</label>
-        <select id="market-symbol" name="symbol"></select>
+  view.innerHTML = `<h1 class="market-heading" tabindex="-1">Markets</h1>
+    <section class="market-watchlist" aria-labelledby="market-watchlist-title">
+      <header class="market-watchlist-header">
+        <h2 id="market-watchlist-title">Watchlist</h2>
+        <button type="button" class="market-add" aria-expanded="false" aria-controls="market-search">
+          <span aria-hidden="true">+</span> Add symbol
+        </button>
+      </header>
+      <form id="market-search" class="market-search" role="search" aria-label="Market symbols" hidden>
+        <label for="market-search-input" class="market-search-label">Search Markets</label>
+        <input id="market-search-input" type="search" placeholder="Symbol or name"
+          enterkeyhint="search" autocomplete="off" spellcheck="false" maxlength="100"
+          aria-controls="market-search-results">
+        <ul id="market-search-results" class="market-search-results" hidden></ul>
+        <p class="market-search-status" role="status"></p>
+      </form>
+      <p class="market-empty" role="status" hidden>Your watchlist is empty. Add a symbol to get started.</p>
+      <div class="market-watchlist-quotes">
+        <div class="market-watchlist-labels" aria-hidden="true">
+          <span>Symbol</span><span>Last price / Day change</span>
+        </div>
+        <ul class="market-watchlist-items" role="list"></ul>
       </div>
-    </div>
-    <form class="market-search" role="search" aria-label="Market symbols">
-      <label for="market-search-input" class="market-search-label">Search Markets</label>
-      <input id="market-search-input" type="search" placeholder="Symbol or name"
-        enterkeyhint="search" autocomplete="off" spellcheck="false" maxlength="100"
-        aria-controls="market-search-results">
-      <ul id="market-search-results" class="market-search-results" hidden></ul>
-      <p class="market-search-status" role="status"></p>
-    </form>
-    <p class="market-empty" role="status" hidden>Your watchlist is empty. Search to add a symbol.</p>
-    <section class="market-panel" aria-labelledby="market-instrument-name">
+    </section>
+    <button type="button" class="market-back" hidden><span aria-hidden="true">←</span> Watchlist</button>
+    <section class="market-panel" aria-labelledby="market-instrument-name" hidden>
       <header class="market-instrument-row">
         <div class="market-instrument">
-          <h2 id="market-instrument-name"></h2>
+          <h2 id="market-instrument-name" tabindex="-1"></h2>
           <p></p>
         </div>
         <button type="button" class="market-remove">Remove</button>
@@ -81,7 +117,11 @@ export function renderMarkets(view, focusHeading) {
       </div>
     </section>`;
   const panel = view.querySelector('.market-panel');
-  const ticker = view.querySelector('[name="symbol"]');
+  const watchlist = view.querySelector('.market-watchlist');
+  const watchlistQuotes = watchlist.querySelector('.market-watchlist-quotes');
+  const items = watchlist.querySelector('.market-watchlist-items');
+  const add = watchlist.querySelector('.market-add');
+  const back = view.querySelector('.market-back');
   const empty = view.querySelector('.market-empty');
   const search = view.querySelector('.market-search');
   const searchInput = search.querySelector('input');
@@ -99,24 +139,101 @@ export function renderMarkets(view, focusHeading) {
   const status = panel.querySelector('[role="status"]');
   const historyLink = history.querySelector('a');
   const link = panel.querySelector('.market-link');
+  const controller = new AbortController();
+  const { signal } = controller;
   let prices;
-  let request;
-  let quoteRequest;
-  let quoteTimer;
-  let trade;
+  let chartLoad;
+  let watchlistRefresh;
   let searchRequest;
-  let listings;
+  let selected;
+  let rows = new Map();
   let matches = [];
 
-  function setListings(selected) {
-    listings = marketRepository.watchlist();
-    ticker.replaceChildren(...listings.map(({ symbol, label, name }) =>
-      new Option(name === label ? label : `${label} · ${name}`, symbol)));
-    if (listings.some(({ symbol }) => symbol === selected)) ticker.value = selected;
-    const hasListings = listings.length > 0;
-    ticker.closest('.market-ticker').hidden = !hasListings;
-    panel.hidden = !hasListings;
-    empty.hidden = hasListings;
+  function drawRow(row) {
+    const { currency } = row.listing;
+    const summary = marketQuote(row.record?.prices, row.trade, currency);
+    row.price.textContent = summary ? summary.price + (currency === 'points' ? ' pts' : '') : '—';
+    row.price.title = summary ? `${summary.isTrade ? 'Last trade' : 'Closed'} ${summary.time}` : 'Price unavailable';
+    row.amount.textContent = summary?.change || '—';
+    row.percent.textContent = summary?.percent || '';
+    row.change.dataset.trend = summary?.trend ?? 'flat';
+  }
+
+  function makeRow(listing) {
+    const item = document.createElement('li');
+    item.innerHTML = `<button type="button" class="market-row">
+        <span class="market-row-mark" aria-hidden="true"></span>
+        <span class="market-row-instrument"><strong></strong><span></span></span>
+        <span class="market-row-quote">
+          <strong></strong>
+          <span class="market-row-change"><span></span><span></span></span>
+        </span>
+        <span class="market-row-arrow" aria-hidden="true">›</span>
+      </button>`;
+    const button = item.firstElementChild;
+    const mark = button.querySelector('.market-row-mark');
+    const [label, detail] = button.querySelector('.market-row-instrument').children;
+    const [price, change] = button.querySelector('.market-row-quote').children;
+    const [amount, percent] = change.children;
+    const row = { item, button, price, change, amount, percent, listing, record: marketRepository.get(listing.symbol) };
+    mark.textContent = listing.symbol === 'BTC-USD' ? '₿' : listing.label.slice(0, 2);
+    mark.dataset.kind = listing.market === 'Crypto' ? 'crypto' : listing.currency === 'points' ? 'index' : 'equity';
+    label.textContent = listing.label;
+    detail.textContent = listing.name === listing.label ? listing.market : listing.name;
+    button.addEventListener('click', () => openListing(row));
+    drawRow(row);
+    return row;
+  }
+
+  function setListings() {
+    rows = new Map(marketRepository.watchlist().map(listing =>
+      [listing.symbol, rows.get(listing.symbol) ?? makeRow(listing)]));
+    items.replaceChildren(...Array.from(rows.values(), row => row.item));
+    empty.hidden = rows.size > 0;
+    watchlistQuotes.hidden = !rows.size;
+  }
+
+  async function loadBundled(row) {
+    const bundled = await marketRepository.bundled(row.listing.symbol);
+    if (!signal.aborted && preferBundled(bundled, row.record)) {
+      row.record = bundled;
+      drawRow(row);
+    }
+  }
+
+  function refreshHistory(row) {
+    row.historyRequest ??= fetchLatestHistory(row.listing.symbol, row.record, signal).then(record => {
+      row.record = record;
+      drawRow(row);
+    }).finally(() => { row.historyRequest = undefined; });
+    return row.historyRequest;
+  }
+
+  async function refreshRow(row) {
+    if (signal.aborted || navigator.onLine === false || isFresh(row.record)) return;
+    try {
+      await refreshHistory(row);
+    } catch {
+      // Keep the most recent available close on the watchlist.
+    }
+  }
+
+  async function updateWatchlist() {
+    const pending = Array.from(rows.values());
+    await Promise.all(pending.map(loadBundled));
+    pending.sort((a, b) => Number(Boolean(a.record)) - Number(Boolean(b.record)));
+    const queue = pending.values();
+    await Promise.all(Array.from({ length: Math.min(3, pending.length) }, async () => {
+      for (const row of queue) {
+        if (signal.aborted || navigator.onLine === false) return;
+        if (rows.has(row.listing.symbol)) await refreshRow(row);
+      }
+    }));
+  }
+
+  function refreshWatchlist() {
+    watchlistRefresh ??= updateWatchlist().finally(() => { watchlistRefresh = undefined; });
+    refreshTrades();
   }
 
   function clearSearch() {
@@ -126,6 +243,13 @@ export function renderMarkets(view, focusHeading) {
     matches = [];
     results.replaceChildren();
     results.hidden = true;
+  }
+
+  function toggleSearch(open) {
+    if (!open) clearSearch();
+    search.hidden = !open;
+    add.setAttribute('aria-expanded', String(open));
+    if (open) searchInput.focus();
   }
 
   async function updateSearch() {
@@ -138,7 +262,7 @@ export function renderMarkets(view, focusHeading) {
     results.hidden = true;
     searchStatus.textContent = '';
     if (!query.trim()) return;
-    const found = await searchMarkets(query, listings);
+    const found = await searchMarkets(query, Array.from(rows.values(), row => row.listing));
     if (controller.signal.aborted) return;
     matches = found;
     for (const listing of matches) {
@@ -150,7 +274,7 @@ export function renderMarkets(view, focusHeading) {
       button.type = 'button';
       symbol.textContent = listing.label;
       detail.textContent = listing.name === listing.label ? listing.market : `${listing.name} · ${listing.market}`;
-      action.textContent = listings.some(({ symbol }) => symbol === listing.symbol) ? 'Open' : 'Add';
+      action.textContent = rows.has(listing.symbol) ? 'Open' : 'Add';
       button.append(symbol, detail, action);
       button.addEventListener('click', () => void choose(listing));
       item.append(button);
@@ -162,8 +286,9 @@ export function renderMarkets(view, focusHeading) {
 
   async function choose(listing) {
     const { symbol, label } = listing;
-    if (listings.some(item => item.symbol === symbol)) {
-      openListing(symbol);
+    const existing = rows.get(symbol);
+    if (existing) {
+      openListing(existing);
       return;
     }
     searchRequest?.abort();
@@ -185,43 +310,68 @@ export function renderMarkets(view, focusHeading) {
         searchStatus.textContent = 'This device could not save your watchlist.';
         return;
       }
-      openListing(symbol);
+      toggleSearch(false);
+      setListings();
+      const row = rows.get(symbol);
+      row.button.focus();
+      await loadBundled(row);
+      void refreshRow(row);
+      void refreshTrade(row);
     } catch {
       if (!signal.aborted) searchStatus.textContent = `Price history for ${label} is unavailable. Try another symbol or try again later.`;
     }
   }
 
-  function openListing(symbol) {
-    clearSearch();
-    setListings(symbol);
-    (listings.length ? ticker : searchInput).focus();
-    selectListing();
+  function openListing(row) {
+    toggleSearch(false);
+    selected = row;
+    watchlist.hidden = true;
+    back.hidden = false;
+    panel.hidden = false;
+    panel.querySelector('details').open = false;
+    void load();
+    window.scrollTo(0, 0);
+    name.focus({ preventScroll: true });
+    void refreshTrade(row);
   }
 
-  function drawQuote() {
-    const { currency } = listings[ticker.selectedIndex];
-    renderMarketQuote(quote, prices, trade, currency);
+  function showWatchlist(focus) {
+    selected = undefined;
+    chartLoad = undefined;
+    prices = undefined;
+    panel.hidden = true;
+    back.hidden = true;
+    watchlist.hidden = false;
+    focus.focus();
   }
 
-  async function refreshQuote() {
-    const listing = listings[ticker.selectedIndex];
-    if (listing?.market !== 'Crypto' || document.hidden || navigator.onLine === false || quoteRequest) return;
-    const controller = new AbortController();
-    quoteRequest = controller;
+  async function refreshTrade(row) {
+    const { listing } = row;
+    if (signal.aborted || listing.market !== 'Crypto' || document.hidden || navigator.onLine === false || row.refreshingTrade) return;
+    row.refreshingTrade = true;
     try {
-      const latest = await fetchCryptoQuote(listing.symbol, controller.signal);
-      if (controller.signal.aborted || (trade && latest.time < trade.time)) return;
-      trade = latest;
-      drawQuote();
+      const latest = await fetchCryptoQuote(listing.symbol, signal);
+      if (signal.aborted || (row.trade && latest.time < row.trade.time)) return;
+      row.trade = latest;
+      drawRow(row);
+      if (row === selected) drawQuote();
     } catch {
       // Keep the timestamped quote or the most recent available close.
     } finally {
-      if (quoteRequest === controller) quoteRequest = undefined;
+      row.refreshingTrade = false;
     }
   }
 
+  function refreshTrades() {
+    for (const row of rows.values()) void refreshTrade(row);
+  }
+
+  function drawQuote() {
+    renderMarketQuote(quote, prices, selected.trade, selected.listing.currency);
+  }
+
   function drawChart() {
-    const { symbol, currency } = listings[ticker.selectedIndex];
+    const { symbol, currency } = selected.listing;
     renderPriceChart(history, prices, range, chartStyle, currency);
     marketRepository.saveChart(symbol, range, chartStyle);
   }
@@ -230,7 +380,7 @@ export function renderMarkets(view, focusHeading) {
     prices = record.prices;
     const [label, url] = historySources[record.source];
     historyLink.textContent = label;
-    historyLink.href = listings[ticker.selectedIndex].sourceUrl ?? url;
+    historyLink.href = selected.listing.sourceUrl ?? url;
     status.textContent = message;
     history.hidden = false;
     drawQuote();
@@ -238,92 +388,57 @@ export function renderMarkets(view, focusHeading) {
   }
 
   async function load(force = false) {
-    request?.abort();
-    const listing = listings[ticker.selectedIndex];
-    if (!listing) return;
-    const controller = new AbortController();
-    request = controller;
-    const { signal } = controller;
-    const { symbol: selected, name: title, label, market, tradingView } = listing;
+    const row = selected;
+    if (!row) return;
+    const loadId = Symbol();
+    chartLoad = loadId;
+    const stillOpen = () => !signal.aborted && chartLoad === loadId;
+    const { name: title, label, market, tradingView } = row.listing;
     name.textContent = title;
     exchangeLabel.textContent = `${label} · ${market}`;
     remove.setAttribute('aria-label', `Remove ${label} from watchlist`);
-    const saved = marketRepository.get(selected);
+    const saved = row.record;
     prices = undefined;
     actions.hidden = true;
     history.hidden = true;
     link.href = `https://www.tradingview.com/symbols/${tradingView}/`;
-    const online = navigator.onLine !== false;
-    if (saved) showHistory(saved);
+    const savedMessage = record => record?.bundled ? 'Showing closing prices included with this build.' : 'Showing saved closing prices.';
+    if (saved) showHistory(saved, saved.bundled ? savedMessage(saved) : '');
     else {
       drawQuote();
       status.textContent = `Loading ${label} chart…`;
     }
-    const bundled = await marketRepository.bundled(selected);
-    if (signal.aborted) return;
-    const bundledDate = bundled?.prices.at(-1).date;
-    const savedDate = saved?.prices.at(-1).date;
-    const useBundled = bundled && (!saved || bundledDate > savedDate
-      || (bundledDate === savedDate && (bundled.prices.length > saved.prices.length
-        || (hasCandle(bundled.prices.at(-1)) && !hasCandle(saved.prices.at(-1))))));
-    const current = useBundled ? bundled : saved;
-    const savedMessage = current?.bundled ? 'Showing closing prices included with this build.' : 'Showing saved closing prices.';
-    if (current?.bundled) showHistory(current, savedMessage);
-    if (!online) {
-      status.textContent = current ? savedMessage : 'Connect to the internet to load the price chart.';
+    await loadBundled(row);
+    if (!stillOpen()) return;
+    const current = row.record;
+    if (current && current !== saved) showHistory(current, current.bundled ? savedMessage(current) : '');
+    if (navigator.onLine === false) {
+      status.textContent = current ? savedMessage(current) : 'Connect to the internet to load the price chart.';
       return;
     }
-    if (!force && current?.fresh && current.source !== 'dolthub' && current.source !== 'alphaVantage'
+    if (!force && isFresh(current)
       && (chartStyle === 'line' || current.source === 'euronext' || hasCandle(current.prices.at(-1)))) return;
 
     try {
-      const latest = await fetchMarketHistory(selected, signal);
-      if (signal.aborted) return;
-      if (current && latest.prices.at(-1).date < current.prices.at(-1).date) {
-        throw new Error('The market archive is older than the prices on this device.');
-      }
-      marketRepository.save(selected, latest.prices, latest.source);
-      showHistory(latest);
-      return;
+      await refreshHistory(row);
+      if (stillOpen()) showHistory(row.record);
     } catch {
-      if (signal.aborted) return;
+      if (!stillOpen()) return;
+      status.textContent = current ? savedMessage(current) : 'Daily closing prices are unavailable right now.';
+      actions.hidden = false;
     }
-    if (!current && !selected.endsWith('-USD') && !selected.includes(':')) {
-      try {
-        const latest = await fetchPrices(selected, signal);
-        if (signal.aborted) return;
-        marketRepository.save(selected, latest, 'alphaVantage');
-        showHistory({ prices: latest, source: 'alphaVantage' });
-        return;
-      } catch {
-        if (signal.aborted) return;
-      }
-    }
-    status.textContent = current ? savedMessage : 'Daily closing prices are unavailable right now.';
-    actions.hidden = false;
   }
 
   function reload() { void load(); }
-  function refresh() {
+  function reconnect() {
+    refreshWatchlist();
     void load(true);
-    void refreshQuote();
   }
 
-  function selectListing(force = false) {
-    quoteRequest?.abort();
-    quoteRequest = undefined;
-    trade = undefined;
-    window.clearInterval(quoteTimer);
-    void load(force);
-    if (listings[ticker.selectedIndex]?.market === 'Crypto') {
-      void refreshQuote();
-      quoteTimer = window.setInterval(refreshQuote, cryptoRefreshInterval);
-    }
-  }
-
-  ticker.addEventListener('change', () => {
-    clearSearch();
-    selectListing();
+  back.addEventListener('click', () => showWatchlist(selected.button));
+  add.addEventListener('click', () => {
+    toggleSearch(search.hidden);
+    if (search.hidden) add.focus();
   });
   searchInput.addEventListener('input', () => void updateSearch());
   search.addEventListener('submit', (event) => {
@@ -331,15 +446,20 @@ export function renderMarkets(view, focusHeading) {
     if (matches.length) void choose(matches[0]);
   });
   search.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && searchInput.value) {
-      clearSearch();
-      searchInput.focus();
-    }
+    if (event.key !== 'Escape') return;
+    event.preventDefault();
+    toggleSearch(false);
+    add.focus();
   });
   remove.addEventListener('click', () => {
-    const selected = listings[ticker.selectedIndex];
-    if (marketRepository.setSaved(selected, false)) openListing();
-    else status.textContent = 'This device could not update your watchlist.';
+    const row = selected;
+    if (!marketRepository.setSaved(row.listing, false)) {
+      status.textContent = 'This device could not update your watchlist.';
+      return;
+    }
+    const focus = (row.item.nextElementSibling ?? row.item.previousElementSibling)?.firstElementChild;
+    setListings();
+    showWatchlist(focus ?? add);
   });
   period.addEventListener('click', (event) => {
     const button = event.target.closest('button');
@@ -358,20 +478,23 @@ export function renderMarkets(view, focusHeading) {
     drawChart();
     if (chartStyle === 'candles' && !hasCandle(prices.at(-1))) reload();
   });
-  retry.addEventListener('click', refresh);
-  window.addEventListener('online', refresh);
+  retry.addEventListener('click', () => {
+    void load(true);
+    void refreshTrade(selected);
+  });
+  window.addEventListener('online', reconnect);
   window.addEventListener('offline', reload);
-  document.addEventListener('visibilitychange', refreshQuote);
-  setListings(lastChart?.symbol);
+  document.addEventListener('visibilitychange', refreshTrades);
+  const quoteTimer = window.setInterval(refreshTrades, cryptoRefreshInterval);
+  setListings();
   if (focusHeading) view.querySelector('h1').focus();
-  selectListing(true);
+  refreshWatchlist();
   return () => {
-    request?.abort();
-    quoteRequest?.abort();
+    controller.abort();
     window.clearInterval(quoteTimer);
     searchRequest?.abort();
-    window.removeEventListener('online', refresh);
+    window.removeEventListener('online', reconnect);
     window.removeEventListener('offline', reload);
-    document.removeEventListener('visibilitychange', refreshQuote);
+    document.removeEventListener('visibilitychange', refreshTrades);
   };
 }

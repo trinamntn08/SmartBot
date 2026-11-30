@@ -4,36 +4,103 @@ main[data-page="markets"] {
   padding-block-start: clamp(0.85rem, 2.5vw, 2rem);
 }
 
-.market-heading {
+.market-heading { margin: 0 0 0.9rem; font-size: clamp(2.35rem, 6vw, 4rem); }
+.market-watchlist { max-width: 46rem; }
+.market-watchlist-header {
   display: flex;
   flex-wrap: wrap;
-  align-items: end;
+  align-items: center;
   justify-content: space-between;
-  gap: 0.75rem;
-  margin-block-end: 0.9rem;
+  gap: 0.45rem 0.75rem;
+  margin-block-end: 0.6rem;
 }
+.market-watchlist-header h2 { margin: 0; font-size: clamp(1.15rem, 3.8vw, 1.5rem); }
 
-.market-heading h1 { margin: 0; font-size: clamp(2.35rem, 6vw, 4rem); }
-.market-ticker {
-  width: min(54%, 14rem);
-  margin: 0;
-  color: var(--muted);
-  font-size: 0.8rem;
-}
-.market-ticker label { margin: 0; }
-
-.market-ticker select {
-  display: block;
-  width: 100%;
+.market-add, .market-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35em;
   min-height: 2.75rem;
-  margin-block-start: 0.2rem;
-  padding-inline: 0.45rem;
+  padding: 0.3rem 0.7rem;
   border: 1px solid var(--line);
-  border-radius: 0.55rem;
+  border-radius: 0.6rem;
   background: var(--surface);
-  color: var(--ink);
-  font: inherit;
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 650;
 }
+.market-add span, .market-back span { font-size: 1.15em; line-height: 1; }
+.market-back { margin-block-end: 0.65rem; }
+
+.market-watchlist-quotes {
+  border: 1px solid var(--line);
+  border-radius: 1rem;
+  background: var(--surface);
+}
+.market-watchlist-labels {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.55rem 2rem 0.55rem 0.7rem;
+  color: var(--muted);
+  font-size: 0.73rem;
+  font-weight: 650;
+}
+.market-watchlist-labels > :last-child { text-align: end; }
+.market-watchlist-items { margin: 0; padding: 0; list-style: none; }
+.market-watchlist-items li { border-block-start: 1px solid var(--line); }
+.market-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) fit-content(55%) auto;
+  align-items: center;
+  gap: 0.45rem;
+  width: 100%;
+  min-height: 3.5rem;
+  padding: 0.44rem 0.65rem;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--ink);
+  text-align: start;
+  line-height: 1.25;
+}
+.market-watchlist-items li:last-child .market-row { border-radius: 0 0 1rem 1rem; }
+.market-row:hover, .market-row:focus-visible { background: var(--background); }
+.market-row:focus-visible { outline-offset: -2px; }
+.market-row-mark {
+  display: grid;
+  place-items: center;
+  width: 2.15rem;
+  height: 2.15rem;
+  border-radius: 50%;
+  background: var(--accent-soft);
+  color: var(--accent);
+  font-size: 0.73rem;
+  font-weight: 750;
+}
+.market-row-mark[data-kind="index"] { background: var(--background); color: var(--muted); }
+.market-row-mark[data-kind="crypto"] { border: 1px solid var(--accent); }
+.market-row-instrument, .market-row-quote { display: grid; gap: 0.11rem; min-width: 0; }
+.market-row-instrument strong, .market-row-quote strong { font-size: 0.94rem; font-weight: 730; overflow-wrap: anywhere; }
+.market-row-instrument > span {
+  overflow: hidden;
+  color: var(--muted);
+  font-size: 0.78rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.market-row-quote { text-align: end; font-variant-numeric: tabular-nums; }
+.market-row-change {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 0 0.32em;
+  color: var(--muted);
+  font-size: 0.76rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.market-row-arrow { color: var(--muted); font-size: 1.1rem; line-height: 1; }
 
 .market-search { max-width: 24rem; margin-block-end: 0.9rem; }
 .market-empty { color: var(--muted); }
@@ -138,8 +205,8 @@ main[data-page="markets"] {
 }
 .market-day-change { font-size: clamp(0.85rem, 2.7vw, 1.1rem); font-weight: 650; }
 .market-quote p { margin: 0.4rem 0 0; color: var(--muted); font-size: 0.84rem; }
-.market-panel [data-trend="down"] { color: var(--negative); }
-.market-panel [data-trend="up"] { color: var(--positive); }
+:is(.market-watchlist, .market-panel) [data-trend="down"] { color: var(--negative); }
+:is(.market-watchlist, .market-panel) [data-trend="up"] { color: var(--positive); }
 .market-price-row, .market-chart, .market-summary dd, .market-table td:last-child { font-variant-numeric: tabular-nums; }
 
 .market-chart-style {

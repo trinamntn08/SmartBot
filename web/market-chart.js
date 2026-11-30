@@ -32,7 +32,7 @@ function formatPrice(price, currency, signed = false) {
   if (currency === 'points') return (signed ? signedPoints : axisPrices).format(price);
   if (currency === 'EUR') return (signed ? signedEuros : euros).format(price);
   if (currency === 'VND') return (signed ? signedDong : dong).format(price);
-  if (Math.abs(price) < 0.01) return (signed ? signedSmallDollars : smallDollars).format(price);
+  if (Math.abs(price) < 1) return (signed ? signedSmallDollars : smallDollars).format(price);
   return (signed ? signedDollars : dollars).format(price);
 }
 
@@ -68,28 +68,41 @@ function chartPoints(prices, y) {
   });
 }
 
-export function renderMarketQuote(quote, series, trade, currency) {
+export function marketQuote(series, trade, currency) {
   const latest = series?.at(-1);
   const lastCloseTime = latest ? Date.parse(latest.date) + dayLength : 0;
   const useTrade = trade && trade.time >= lastCloseTime;
-  quote.hidden = !latest && !useTrade;
-  if (quote.hidden) return;
+  if (!latest && !useTrade) return null;
 
   const price = useTrade ? trade.price : latest.close;
   const previous = useTrade
     ? (trade.time < lastCloseTime + dayLength ? latest : undefined)
     : series.at(-2);
   const change = previous ? price - previous.close : 0;
-  const dailyChange = previous ? `<span class="market-day-change" data-trend="${trend(change)}">
-    ${formatPrice(change, currency, true)} (${percent.format(change / previous.close)})
+  return {
+    price: formatPrice(price, currency),
+    change: previous ? formatPrice(change, currency, true) : '',
+    percent: previous ? percent.format(change / previous.close) : '',
+    trend: trend(change),
+    dateTime: useTrade ? new Date(trade.time).toISOString() : latest.date,
+    time: useTrade ? quoteTimes.format(trade.time) : dates.format(Date.parse(latest.date)),
+    isTrade: Boolean(useTrade),
+  };
+}
+
+export function renderMarketQuote(quote, series, trade, currency) {
+  const summary = marketQuote(series, trade, currency);
+  quote.hidden = !summary;
+  if (!summary) return;
+
+  const dailyChange = summary.change ? `<span class="market-day-change" data-trend="${summary.trend}">
+    ${summary.change} (${summary.percent})
   </span>` : '';
-  const time = useTrade
-    ? `Last trade <time datetime="${new Date(trade.time).toISOString()}">${quoteTimes.format(trade.time)}</time> · Bitstamp`
-    : `Closed <time datetime="${latest.date}">${dates.format(Date.parse(latest.date))}</time>`;
+  const time = `<time datetime="${summary.dateTime}">${summary.time}</time>`;
   quote.innerHTML = `<div class="market-price-row">
-      <strong>${formatPrice(price, currency)}</strong>${dailyChange}
+      <strong>${summary.price}</strong>${dailyChange}
     </div>
-    <p>${time} · ${currency}${previous ? ' · Change vs. prior close' : ''}</p>`;
+    <p>${summary.isTrade ? `Last trade ${time} · Bitstamp` : `Closed ${time}`} · ${currency}${summary.change ? ' · Change vs. prior close' : ''}</p>`;
 }
 
 function candleShapes(points, y) {

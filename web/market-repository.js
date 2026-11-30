@@ -89,11 +89,14 @@ export const marketRepository = {
       return {
         prices: validatePrices(saved, symbol),
         source: sources.has(saved.source) ? saved.source : 'alphaVantage',
-        fresh: Number.isFinite(saved.savedAt) && Date.now() - saved.savedAt < cacheDuration,
+        savedAt: saved.savedAt,
       };
     } catch {
       return null;
     }
+  },
+  isFresh(record) {
+    return Number.isFinite(record?.savedAt) && Date.now() - record.savedAt < cacheDuration;
   },
   async bundled(symbol) {
     try {
@@ -115,10 +118,12 @@ export const marketRepository = {
     }
   },
   save(symbol, prices, source) {
+    const record = { symbol, prices, source, savedAt: Date.now() };
     try {
-      localStorage.setItem(prefix + symbol, JSON.stringify({ symbol, prices, source, savedAt: Date.now() }));
+      localStorage.setItem(prefix + symbol, JSON.stringify(record));
     } catch {
       // The current chart is still available when browser storage is blocked.
     }
+    return record;
   },
 };

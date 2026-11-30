@@ -1,6 +1,6 @@
 # SmartBot status
 
-Last updated November 29, 2026.
+Last updated November 30, 2026.
 
 ## Current state
 
@@ -25,7 +25,7 @@ Last updated November 29, 2026.
 - **Workspace** is the home screen. Its cards open Books, News, Listen, Markets, and previews for Languages and Movies. **Listen** remembers the last-used Music, Podcasts, or Radio section. Music shows popular YouTube videos for France, Vietnam, and the United States, with song and artist search in the Listen tab row. Android opens matching YouTube Music results externally when the in-app catalog is unavailable. The player stays visible across screens. Music can also open your chosen service or play a saved Spotify playlist. Podcasts puts resume and followed shows first, with inline search in the Listen tab row and an **Add by RSS** option below the list. Followed shows, playback speed, and position are saved on the device. [YouTube music](plans/youtube-music.md) · [Podcast listening](plans/podcast-listening.md)
 - The top bar has direct links to **Books** and **News**. The three-dot menu opens the other sections and Settings. Tap **SmartBot** to return home.
 - Android opens **Music picks** after first-use approval without asking for a personal key. Live YouTube charts and catalog search for new installs are ready for a shared service deployment. [Android music service](plans/youtube-music.md#android-music-service)
-- **Markets** opens **VN-Index** and **CAC 40** from the default watchlist. Search includes selected Euronext listings in Paris, Amsterdam, Brussels, and Lisbon, including **Valeo**, alongside U.S. stocks and ETFs, Vietnamese stocks, and USD crypto pairs. DNSE supplies VN-Index candlesticks in points. Euronext supplies closing-price lines with index levels in points and stock prices in EUR. Downloaded charts reopen offline. Eight U.S. equities and BTC/USD ship with daily candles through November 24, 2026. For crypto, Markets shows the latest Bitstamp trade and refreshes it every five minutes while visible and online. [Markets](../README.md#markets)
+- **Markets** opens to a watchlist of prices and daily changes. Select a row to open its chart. Use **Add symbol** to add U.S. stocks and ETFs, Vietnamese stocks, selected Euronext listings, or USD crypto pairs. The default list includes **VN-Index** and **CAC 40**. DNSE supplies VN-Index candlesticks, and Euronext supplies daily closes. Downloaded prices and charts are available offline. Eight U.S. equities and BTC/USD ship with daily candles through November 24, 2026. Crypto prices use the latest Bitstamp trade when available and refresh every five minutes while visible and online. [Markets](../README.md#markets)
 - Markets shows **4h** immediately before **1D** in the price chart controls. The current daily series supplies the latest point for 1D and the latest four points for 4h. The web test suite, JavaScript syntax checks, and a chart render check for 1D, 4h, and 1W passed.
 - Every Markets watchlist entry can be removed. Search can restore a removed default, and the watchlist can stay empty across app restarts.
 - The first mobile-first web slice implements setup, an editable reading plan, the current book and page, completion and undo, and seven-day progress. A service worker caches the app after its initial load, and IndexedDB stores plans and reading progress on the device.
@@ -37,6 +37,8 @@ Last updated November 29, 2026.
 - The [personal workspace plan](plans/personal-workspace.md) expands the scope to in-app reading, GPT questions by text and voice, and news. The daily plan remains available as part of the workspace.
 
 ## Web app verification
+
+November 30, 2026. Chromium exercised the Markets watchlist at 320, 390, and 1440 CSS pixels with controlled market responses. Keyboard and touch opened individual charts, and Back restored focus. Search added a sub-dollar crypto pair and restored a removed default. An offline reload reopened the watchlist with cached prices and preserved chart settings. All 42 web tests, 19 Python tests, eight podcast-service tests, JavaScript syntax checks, and diff checks passed. The Windows-only Python test was skipped. Android device verification remains open.
 
 November 29, 2026. Chromium verified the Settings version footer at 320, 390, and 1440 CSS pixels in light and dark mode, including offline reload, returning to Settings, and a missing version file. All 41 web, 16 Python, and eight podcast-service tests passed, along with JavaScript syntax and diff checks. Gradle confirmed that the debug manifest version name and bundled version file both report 0.3.5. Android device verification remains open.
 
