@@ -1,3 +1,7 @@
+const playbackTimeout = 15000;
+const reconnectDelays = [1000, 2000, 4000];
+const minimumPlaybackForFreshRetries = 5;
+
 export function createRadioPlayer(panel, view, beforePlayback) {
   const title = panel.querySelector('[data-radio-title]');
   const status = panel.querySelector('[role="status"]');
@@ -5,16 +9,24 @@ export function createRadioPlayer(panel, view, beforePlayback) {
   const stop = panel.querySelector('[data-radio-stop]');
   let station;
   let audio;
-  let timeout;
+  let timer;
+
+  function clearTimer() {
+    clearTimeout(timer);
+    timer = undefined;
+  }
+
+  function resetAudio(connection) {
+    connection.pause();
+    connection.removeAttribute('src');
+    connection.load();
+  }
 
   function disconnect() {
-    clearTimeout(timeout);
-    if (!audio) return;
+    clearTimer();
     const previous = audio;
     audio = undefined;
-    previous.pause();
-    previous.removeAttribute('src');
-    previous.load();
+    if (previous) resetAudio(previous);
   }
 
   function close() {
@@ -47,25 +59,66 @@ export function createRadioPlayer(panel, view, beforePlayback) {
     beforePlayback();
     const connection = new Audio();
     audio = connection;
-    function connecting(message) {
-      status.textContent = message;
-      clearTimeout(timeout);
-      timeout = setTimeout(() => { if (audio === connection) fail(); }, 15000);
+    let reconnects = 0;
+    let attempt = 0;
+    let reconnecting = false;
+    let playbackStart;
+
+    function waitForPlayback() {
+      timer ??= setTimeout(recover, playbackTimeout);
     }
-    connecting('Connecting…');
+
+    function recover() {
+      if (audio !== connection || reconnecting) return;
+      if (playbackStart !== undefined && connection.currentTime - playbackStart >= minimumPlaybackForFreshRetries) {
+        reconnects = 0;
+      }
+      if (!navigator.onLine || reconnects === reconnectDelays.length) {
+        fail();
+        return;
+      }
+      reconnecting = true;
+      clearTimer();
+      resetAudio(connection);
+      status.textContent = 'Reconnecting…';
+      timer = setTimeout(() => {
+        if (audio !== connection) return;
+        if (navigator.onLine) connect();
+        else fail();
+      }, reconnectDelays[reconnects++]);
+    }
+
+    function connect() {
+      clearTimer();
+      reconnecting = false;
+      playbackStart = undefined;
+      const currentAttempt = ++attempt;
+      waitForPlayback();
+      // Reuse the element that received the tap so mobile playback can resume automatically.
+      connection.src = next.url;
+      connection.play().catch(error => {
+        if (audio !== connection || reconnecting || currentAttempt !== attempt) return;
+        if (error.name === 'NotAllowedError') fail();
+        else recover();
+      });
+    }
+
     connection.addEventListener('playing', () => {
-      if (audio !== connection) return;
-      clearTimeout(timeout);
+      if (audio !== connection || reconnecting) return;
+      clearTimer();
+      playbackStart ??= connection.currentTime;
       status.textContent = 'Live';
     });
     connection.addEventListener('waiting', () => {
-      if (audio === connection) connecting('Buffering…');
+      if (audio !== connection || reconnecting) return;
+      if (playbackStart !== undefined) status.textContent = 'Buffering…';
+      waitForPlayback();
     });
     for (const event of ['error', 'ended']) {
-      connection.addEventListener(event, () => { if (audio === connection) fail(); });
+      connection.addEventListener(event, recover);
     }
-    connection.src = next.url;
-    connection.play().catch(() => { if (audio === connection) fail(); });
+    status.textContent = 'Connecting…';
+    connect();
   }
 
   retry.addEventListener('click', () => play(station));
