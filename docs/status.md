@@ -1,8 +1,10 @@
 # SmartBot status
 
-Last updated November 30, 2026.
+Last updated December 1, 2026.
 
 ## Current state
+
+- **Books** does less layout and drawing work when opening, turning, or zooming a page. Podcast playback continues across screens, with timeline updates limited to visible playback controls. Books and News save activity every 15 seconds during active use, with a final save when leaving or hiding the screen. **Today** recognizes earlier activity and plans stored under single-digit dates.
 
 - **Settings** shows the app version below the Assistant section. The browser caches `web/version.txt` for offline use. Signed Android packages generate a version from the UTC build time and show it in Settings and in the filename `smartbot_v0.YYMMDD.HHMMSSmmm.apk`. Android build codes advance with the first-parent history of `main`, and each distribution build checks the APK against the existing Drive signing certificate. [APK build and verification](plans/android-apk-preview.md#step-record)
 
@@ -38,6 +40,8 @@ Last updated November 30, 2026.
 - The [personal workspace plan](plans/personal-workspace.md) expands the scope to in-app reading, GPT questions by text and voice, and news. The daily plan remains available as part of the workspace.
 
 ## Web app verification
+
+December 1, 2026. A mobile Chromium comparison against `7be0dd4` used the same 390-pixel viewport, 3× device scale, text section, and two-page PDF. The reader preserved all text page breaks while measuring 36% fewer characters. The fit-page PDF canvas used 56% fewer pixels. The simulated Android bridge went from 12 podcast state requests in 12 seconds of idle reading to zero. Podcast state also stopped polling while playing behind Books and resumed updating when its controls returned. Chromium verified page turns, pinch zoom, offline resume, legacy activity totals and deletion, and Markets timer cleanup on disconnect and navigation. The review also covered date and activity timers, News refresh, and embedded media. Android Java compilation and lint passed with zero lint errors and seven warnings. All 50 web, 19 Python, and eight podcast-service tests passed, with one Windows-only Python test skipped. Physical Android temperature and battery use still need measurement.
 
 November 30, 2026. Chromium verified watchlist reordering with touch and mouse, the translucent drag preview, the insertion line, and the animation after release. Checks covered scrolling during a drag, ordinary swipes and chart taps, cancellation, keyboard focus, reduced motion, and saved order on an offline reload. The 320-pixel layout fit at 200% text size. All 42 web tests, 19 Python tests, eight podcast-service tests, JavaScript syntax checks, and diff checks passed. The Windows-only Python test was skipped. Physical Android testing remains open.
 

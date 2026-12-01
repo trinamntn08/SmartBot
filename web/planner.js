@@ -14,7 +14,7 @@ export function localDay(now = new Date(), timeZone = Intl.DateTimeFormat().reso
   }
   const parts = calendarFormatter.formatToParts(now);
   const { year, month, day } = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
-  return { date: `${year}-${month}-${day}`, timeZone };
+  return { date: `${year}-${month.padStart(2, '0')}-${day.padStart(2, '0')}`, timeZone };
 }
 
 export function newRoutine() {
@@ -35,6 +35,17 @@ export function savePreferences(routine, { budget, title, page }) {
 }
 
 export function ensurePlan(routine, day) {
+  for (const [savedDate, saved] of Object.entries(routine.plans)) {
+    const date = savedDate.replace(/-(\d)$/, '-0$1');
+    if (date === savedDate) continue;
+    const current = routine.plans[date];
+    const plan = { ...saved, ...current, date };
+    if (saved.readStories && current?.readStories) {
+      plan.readStories = { ...saved.readStories, ...current.readStories };
+    }
+    routine.plans[date] = plan;
+    delete routine.plans[savedDate];
+  }
   if (!routine.settings || routine.plans[day.date]?.reading) return;
   const { budget } = routine.settings;
   routine.plans[day.date] = {

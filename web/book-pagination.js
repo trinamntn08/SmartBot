@@ -3,7 +3,7 @@ const graphemes = typeof Intl.Segmenter === 'function'
 
 export function pageStarts(text, fits) {
   const starts = [0];
-  if (!text || fits(text)) return starts;
+  if (!text || (text.length <= 256 && fits(text))) return starts;
 
   const boundaries = [0];
   for (const part of graphemes?.segment(text) ?? text) {
@@ -11,12 +11,22 @@ export function pageStarts(text, fits) {
   }
 
   let first = 0;
-  while (first < boundaries.length - 1) {
+  let span = 256;
+  const end = boundaries.length - 1;
+  while (first < end) {
     const start = boundaries[first];
     let low = first + 1;
-    let high = boundaries.length - 1;
+    let high = Math.min(end, first + span);
     // A single grapheme must make progress, even in a viewport shorter than a line.
     let last = low;
+    // Measure around one page of text before trying larger samples.
+    while (fits(text.slice(start, boundaries[high]))) {
+      if (high === end) return starts;
+      last = high;
+      low = high + 1;
+      high = Math.min(end, first + 2 * (high - first));
+    }
+    high -= 1;
     while (low <= high) {
       const middle = Math.floor((low + high) / 2);
       if (fits(text.slice(start, boundaries[middle]))) {
@@ -26,7 +36,8 @@ export function pageStarts(text, fits) {
         high = middle - 1;
       }
     }
-    if (last === boundaries.length - 1) break;
+    if (last === end) break;
+    span = last - first + 1;
 
     // Move a partial word to the next page when there is a usable break before it.
     if (/\S/.test(text[boundaries[last]])) {

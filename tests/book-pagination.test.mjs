@@ -25,3 +25,16 @@ test('breaks long unspaced text without splitting graphemes', () => {
   assert.deepEqual(result, ['👩🏽‍💻', '日本', '語', 'e\u0301']);
   assert.equal(result.join(''), text);
 });
+
+test('paginates a long section with measurements close to the size of a page', () => {
+  const text = 'Alpha beta gamma delta. '.repeat(200);
+  const pageSize = 150;
+  const result = pages(text, part => {
+    assert.ok(part.length <= pageSize * 2 + 2);
+    return part.length <= pageSize;
+  });
+  assert.ok(result.length > 30);
+  assert.ok(result.every(page => page.length <= pageSize));
+  assert.ok(result.slice(0, -1).every((page, index) => page.endsWith(' ') || result[index + 1].startsWith(' ')));
+  assert.equal(result.join(''), text);
+});

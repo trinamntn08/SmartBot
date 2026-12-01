@@ -229,6 +229,7 @@ export function renderReader(panel, book, activity, { title, focus, signal, mode
   let offset = book.offset ?? 0;
   let starts;
   let pageIndex;
+  let lastLayout;
   let finished = false;
   let savingProgress = false;
 
@@ -262,17 +263,13 @@ export function renderReader(panel, book, activity, { title, focus, signal, mode
   }
 
   function reflow() {
+    const { width, height } = frame.getBoundingClientRect();
+    const { fontFamily, fontSize, lineHeight } = getComputedStyle(measure);
+    const layout = [width, height, fontFamily, fontSize, lineHeight].join('|');
+    if (lastLayout === layout) return;
+    lastLayout = layout;
     starts = paginate(section);
     renderPage();
-  }
-
-  function applyLayout() {
-    reflow();
-    if (document.fonts.status === 'loading') {
-      document.fonts.ready.then(() => {
-        if (!signal.aborted) reflow();
-      });
-    }
   }
 
   async function recordSection(index) {
@@ -336,8 +333,12 @@ export function renderReader(panel, book, activity, { title, focus, signal, mode
       savingProgress = false;
     }
   });
-  configureAppearance(panel, toggleSettings, applyLayout);
-  applyLayout();
+  configureAppearance(panel, toggleSettings, reflow);
+  reflow();
+  document.fonts.addEventListener('loadingdone', () => {
+    lastLayout = undefined;
+    reflow();
+  }, { signal });
   const viewport = new ResizeObserver(reflow);
   viewport.observe(frame);
   signal.addEventListener('abort', () => viewport.disconnect(), { once: true });

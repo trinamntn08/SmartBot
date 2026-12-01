@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { activityIntervals, mergeActivity, summarizeActivity } from '../web/activity.js';
+import { activityIntervals, mergeActivity, summarizeActivity, trackForegroundActivity } from '../web/activity.js';
 import { updateReading } from '../web/planner.js';
 
 test('a timed interval is split by local midnight and keeps all elapsed time', () => {
@@ -30,4 +30,46 @@ test('historical reading time contributes without interpreting a bookmark as pag
   updateReading(routine, date, { type: 'undo' });
   assert.equal(summarizeActivity([], entry)[0].ms, 0);
   assert.equal(routine.book.page, 48);
+});
+
+test('foreground tracking stops at the idle cutoff and flushes on hide and navigation', t => {
+  const start = new Date(2026, 10, 24, 12).valueOf();
+  t.mock.timers.enable({ apis: ['Date', 'setTimeout'], now: start });
+  t.mock.method(performance, 'now', () => Date.now() - start);
+  const document = Object.assign(new EventTarget(), { hidden: false, hasFocus: () => true });
+  globalThis.document = document;
+  globalThis.window = new EventTarget();
+  t.after(() => {
+    delete globalThis.document;
+    delete globalThis.window;
+  });
+
+  const entries = [];
+  const track = trackForegroundActivity(records => entries.push(...records));
+  const total = () => entries.reduce((sum, entry) => sum + entry.ms, 0);
+  const advance = ms => t.mock.timers.tick(ms);
+  const book = { category: 'reading', id: 'book:1' };
+
+  advance(15_000);
+  assert.equal(total(), 0);
+  track(book, { isConnected: true });
+  for (let checkpoint = 0; checkpoint < 8; checkpoint++) advance(15_000);
+  assert.equal(entries.length, 8);
+  assert.equal(total(), 120_000);
+  advance(60_000);
+  assert.equal(total(), 120_000);
+
+  document.dispatchEvent(new Event('pointerdown'));
+  advance(7_000);
+  document.hidden = true;
+  document.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(total(), 127_000);
+  advance(30_000);
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  advance(9_000);
+  track();
+  assert.equal(total(), 136_000);
+  advance(30_000);
+  assert.equal(total(), 136_000);
 });

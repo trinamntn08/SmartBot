@@ -15,7 +15,6 @@ import { createYouTubePlayer } from './youtube-player.js';
 import { createRadioPlayer } from './radio-player.js';
 import { renderRadio } from './radio.js';
 import { trackForegroundActivity } from './activity.js';
-import { hasNativePodcastPlayer } from './podcast-native.js';
 import { renderToday } from './today.js';
 import { renderMarkets } from './markets.js';
 import { marketRepository } from './market-repository.js';
@@ -30,6 +29,7 @@ const dateFormat = new Intl.DateTimeFormat(undefined, {
   weekday: 'long', month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC',
 });
 const statusLabels = { pending: 'Planned', started: 'In progress', completed: 'Done', skipped: 'Skipped' };
+const routinePages = new Set(['today', 'activities', 'progress']);
 let repository;
 let podcastPlayer;
 let spotifyPlayer;
@@ -40,6 +40,8 @@ let displayedDate;
 let busy = false;
 let activitySaveFailed = false;
 let loadActivity;
+let activityTimer;
+let dateTimer;
 let keepReadingPlanOpen = false;
 let disposeView;
 
@@ -158,6 +160,7 @@ async function showAppVersion(label) {
 
 function render(focusHeading = false) {
   loadActivity = undefined;
+  updateActivityTimer();
   const dispose = disposeView;
   disposeView = undefined;
   dispose?.();
@@ -167,7 +170,8 @@ function render(focusHeading = false) {
     page, section, listenPage, isLibrary, bookId, storyUrl, fromSaved, isSavedNews, editWorkspace,
   } = resolveRoute(location.hash, listeningPage);
   view.dataset.page = page;
-  podcastPlayer.setExpanded(page === 'podcasts');
+  updateDateTimer();
+  podcastPlayer.setScreen(page === 'podcasts', bookId === undefined);
   spotifyPlayer.setExpanded(page === 'tracks');
   youtubePlayer.setExpanded(page === 'tracks');
   marketRepository.setOpen(page === 'markets');
@@ -237,6 +241,8 @@ function render(focusHeading = false) {
       routineMarkup: readingPlan(plan), planOpen: keepReadingPlanOpen,
       repository: repository.activity, trackingError: () => activitySaveFailed,
     });
+    updateActivityTimer();
+    podcastPlayer.connect();
     keepReadingPlanOpen = false;
   }
 
@@ -313,7 +319,26 @@ view.addEventListener('click', (event) => {
 });
 
 function refreshOnDateChange() {
-  if (routine && localDay().date !== displayedDate) refresh();
+  if (routine && !document.hidden && routinePages.has(view.dataset.page) && localDay().date !== displayedDate) refresh();
+}
+
+function updateDateTimer() {
+  clearInterval(dateTimer);
+  if (!document.hidden && routinePages.has(view.dataset.page)) {
+    dateTimer = setInterval(refreshOnDateChange, 30_000);
+  }
+}
+
+function updateActivityTimer() {
+  clearInterval(activityTimer);
+  if (loadActivity && !document.hidden && podcastPlayer?.playingNative()) {
+    activityTimer = setInterval(() => void loadActivity?.(), 5000);
+  }
+}
+
+function nativePlaybackChanged() {
+  updateActivityTimer();
+  if (!document.hidden) void loadActivity?.();
 }
 
 navOverflow.addEventListener('click', (event) => {
@@ -350,13 +375,14 @@ function refreshNewsConnection() {
 window.addEventListener('online', refreshNewsConnection);
 window.addEventListener('offline', refreshNewsConnection);
 document.addEventListener('visibilitychange', () => {
+  updateDateTimer();
+  updateActivityTimer();
   if (!document.hidden) {
     refreshOnDateChange();
     void loadActivity?.();
   }
 });
-setInterval(refreshOnDateChange, 30_000);
-if (hasNativePodcastPlayer) setInterval(() => { if (!document.hidden) void loadActivity?.(); }, 5000);
+window.addEventListener('focus', refreshOnDateChange);
 
 try {
   repository = await openRepository();
@@ -375,7 +401,7 @@ try {
       spotifyPlayer.close();
       youtubePlayer.close();
       radioPlayer.close();
-    });
+    }, nativePlaybackChanged);
   radioPlayer = createRadioPlayer(document.querySelector('#radio-player'), view, () => {
     podcastPlayer.pause();
     spotifyPlayer.close();

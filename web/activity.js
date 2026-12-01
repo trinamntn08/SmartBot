@@ -58,18 +58,20 @@ export function summarizeActivity(entries, reading) {
 }
 
 export function trackForegroundActivity(record) {
-  const interval = 5_000;
+  const interval = 15_000;
   const idleLimit = 120_000;
   let activity;
   let panel;
+  let timer;
   let start = null;
   let lastInput = performance.now();
 
   function checkpoint(now = performance.now()) {
+    clearTimeout(timer);
     if (start === null) return;
     const elapsed = Math.min(now, lastInput + idleLimit) - start;
     // Timer callbacks can be delayed during system sleep or browser suspension.
-    if (elapsed > 0 && now - start <= interval * 3 && panel.isConnected) {
+    if (elapsed > 0 && now - start <= interval + 10_000 && panel.isConnected) {
       const end = Date.now() - (now - start - elapsed);
       record(activityIntervals(activity, end - elapsed, end));
     }
@@ -77,10 +79,18 @@ export function trackForegroundActivity(record) {
   }
 
   function resume(now = performance.now()) {
-    if (panel?.isConnected && !document.hidden && document.hasFocus() && now < lastInput + idleLimit) start = now;
+    const remaining = lastInput + idleLimit - now;
+    if (!panel?.isConnected || document.hidden || !document.hasFocus() || remaining <= 0) return;
+    start = now;
+    timer = setTimeout(() => {
+      const currentTime = performance.now();
+      checkpoint(currentTime);
+      resume(currentTime);
+    }, Math.min(interval, Math.ceil(remaining)));
   }
 
   function interact() {
+    if (!panel) return;
     const now = performance.now();
     if (now >= lastInput + idleLimit) checkpoint(now);
     lastInput = now;
@@ -98,12 +108,6 @@ export function trackForegroundActivity(record) {
     if (document.hidden) checkpoint();
     else interact();
   });
-  setInterval(() => {
-    const now = performance.now();
-    checkpoint(now);
-    resume(now);
-  }, interval);
-
   return (next, element) => {
     checkpoint();
     activity = next;

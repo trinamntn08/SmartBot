@@ -28,6 +28,7 @@ public final class PodcastPlaybackService extends MediaSessionService {
     static final String OPEN_MUSIC = "io.github.trinamntn08.smartbot.OPEN_MUSIC";
     private static final String LAST = "last";
     private static final String RATE = "playback-rate";
+    private static boolean running;
 
     private final Handler handler = new Handler(Looper.getMainLooper());
     private final Runnable checkpoint = new Runnable() {
@@ -88,6 +89,7 @@ public final class PodcastPlaybackService extends MediaSessionService {
                 .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         session = new MediaSession.Builder(this, player).setSessionActivity(PendingIntent.getActivity(
                 this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build();
+        running = true;
     }
 
     @Override
@@ -124,6 +126,10 @@ public final class PodcastPlaybackService extends MediaSessionService {
         return saved(context, LAST);
     }
 
+    static boolean isRunning() {
+        return running;
+    }
+
     static double position(Context context, String id) {
         JSONObject progress = saved(context, "episode:" + id);
         return progress == null || progress.optBoolean("ended") ? 0 : progress.optDouble("position", 0);
@@ -144,6 +150,7 @@ public final class PodcastPlaybackService extends MediaSessionService {
 
     @Override
     public void onDestroy() {
+        running = false;
         handler.removeCallbacks(checkpoint);
         saveCurrent();
         activityLog.checkpoint(null);

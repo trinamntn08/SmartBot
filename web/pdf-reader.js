@@ -32,6 +32,7 @@ export async function renderPdfPages(panel, book, activity, {
   let scale = 1;
   let fitPage;
   let pinch;
+  let pinchFrame;
   let changingPage = true;
   let finished = false;
 
@@ -64,6 +65,7 @@ export async function renderPdfPages(panel, book, activity, {
 
   function updateZoomControls() {
     const percent = Math.round(scale * 100);
+    panel.dataset.zoomed = String(scale > 1);
     const selected = zoomOptions.find(option => Number(option.dataset.zoomLevel) === percent);
     const label = percent === 100 ? 'Fit page' : `${percent}%`;
     zoom.title = `Zoom (${label})`;
@@ -82,7 +84,7 @@ export async function renderPdfPages(panel, book, activity, {
       Math.max(1, offsetHeight - 2) / original.height);
     const viewport = source.getViewport({ scale: fit * renderScale });
     // Keep the backing canvas within a predictable memory budget on phones.
-    const ratio = Math.min(devicePixelRatio || 1, 3072 / Math.max(viewport.width, viewport.height),
+    const ratio = Math.min(devicePixelRatio || 1, 2, 3072 / Math.max(viewport.width, viewport.height),
       Math.sqrt(6_000_000 / (viewport.width * viewport.height)));
     const display = document.createElement('canvas');
     display.width = Math.max(1, Math.ceil(viewport.width * ratio));
@@ -145,8 +147,9 @@ export async function renderPdfPages(panel, book, activity, {
   }
 
   async function redraw() {
+    if (signal.aborted || document.hidden || changingPage || renderTask || pinch || !current) return;
     const size = layout();
-    if (signal.aborted || changingPage || renderTask || pinch || !current || lastLayout === size) return;
+    if (lastLayout === size) return;
     try {
       await paint(current, false);
     } catch {
@@ -250,8 +253,23 @@ export async function renderPdfPages(panel, book, activity, {
     }
   }, { signal });
 
+  function applyPinch() {
+    pinchFrame = undefined;
+    const { geometry, position, distance, scale: startScale } = pinch;
+    const min = pdfZoomLevels[0] / 100;
+    const max = pdfZoomLevels.at(-1) / 100;
+    // Scale the existing bitmap until the gesture ends and PDF.js can sharpen it.
+    scale = Math.min(max, Math.max(min, startScale * geometry.distance / distance));
+    sizeCanvas();
+    keepPagePosition(position, geometry);
+  }
+
   function endPinch() {
     if (!pinch) return;
+    if (pinchFrame !== undefined) {
+      cancelAnimationFrame(pinchFrame);
+      applyPinch();
+    }
     pinch = undefined;
     updateZoomControls();
     void redraw();
@@ -272,21 +290,20 @@ export async function renderPdfPages(panel, book, activity, {
   frame.addEventListener('touchmove', (event) => {
     if (!pinch || event.touches.length !== 2) return;
     if (event.cancelable) event.preventDefault();
-    const geometry = pinchGeometry(event.touches);
-    const min = pdfZoomLevels[0] / 100;
-    const max = pdfZoomLevels.at(-1) / 100;
-    // Scale the existing bitmap until the gesture ends and PDF.js can sharpen it.
-    scale = Math.min(max, Math.max(min, pinch.scale * geometry.distance / pinch.distance));
-    sizeCanvas();
-    keepPagePosition(pinch.position, geometry);
+    pinch.geometry = pinchGeometry(event.touches);
+    pinchFrame ??= requestAnimationFrame(applyPinch);
   }, { passive: false, signal });
   frame.addEventListener('touchend', endPinch, { passive: true, signal });
   frame.addEventListener('touchcancel', endPinch, { passive: true, signal });
 
   const observer = new ResizeObserver(() => void redraw());
   observer.observe(frame);
+  document.addEventListener('visibilitychange', () => {
+    if (!document.hidden) void redraw();
+  }, { signal });
   signal.addEventListener('abort', () => {
     observer.disconnect();
+    if (pinchFrame !== undefined) cancelAnimationFrame(pinchFrame);
     renderTask?.cancel();
     canvas.width = canvas.height = 0;
     void documentTask?.destroy().catch(() => {});

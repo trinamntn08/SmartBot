@@ -148,6 +148,7 @@ export function renderMarkets(view, focusHeading) {
   let prices;
   let chartLoad;
   let watchlistRefresh;
+  let quoteTimer;
   let searchRequest;
   let selected;
   let rows = new Map();
@@ -197,6 +198,7 @@ export function renderMarkets(view, focusHeading) {
     items.replaceChildren(...Array.from(rows.values(), row => row.item));
     empty.hidden = rows.size > 0;
     watchlistQuotes.hidden = !rows.size;
+    updateQuoteTimer();
   }
 
   function moveListing(source, before) {
@@ -387,6 +389,19 @@ export function renderMarkets(view, focusHeading) {
     for (const row of rows.values()) void refreshTrade(row);
   }
 
+  function updateQuoteTimer() {
+    clearInterval(quoteTimer);
+    if (!document.hidden && navigator.onLine !== false
+      && [...rows.values()].some(row => row.listing.market === 'Crypto')) {
+      quoteTimer = setInterval(refreshTrades, cryptoRefreshInterval);
+    }
+  }
+
+  function onTradeVisibilityChange() {
+    updateQuoteTimer();
+    if (!document.hidden) refreshTrades();
+  }
+
   function drawQuote() {
     renderMarketQuote(quote, prices, selected.trade, selected.listing.currency);
   }
@@ -450,8 +465,12 @@ export function renderMarkets(view, focusHeading) {
     }
   }
 
-  function reload() { void load(); }
+  function reload() {
+    updateQuoteTimer();
+    void load();
+  }
   function reconnect() {
+    updateQuoteTimer();
     refreshWatchlist();
     void load(true);
   }
@@ -505,8 +524,7 @@ export function renderMarkets(view, focusHeading) {
   });
   window.addEventListener('online', reconnect);
   window.addEventListener('offline', reload);
-  document.addEventListener('visibilitychange', refreshTrades);
-  const quoteTimer = window.setInterval(refreshTrades, cryptoRefreshInterval);
+  document.addEventListener('visibilitychange', onTradeVisibilityChange);
   setListings();
   enableWatchlistReordering(items, moveListing, signal);
   if (focusHeading) view.querySelector('h1').focus();
@@ -517,6 +535,6 @@ export function renderMarkets(view, focusHeading) {
     searchRequest?.abort();
     window.removeEventListener('online', reconnect);
     window.removeEventListener('offline', reload);
-    document.removeEventListener('visibilitychange', refreshTrades);
+    document.removeEventListener('visibilitychange', onTradeVisibilityChange);
   };
 }

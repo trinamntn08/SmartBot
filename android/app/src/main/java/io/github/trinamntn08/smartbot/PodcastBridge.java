@@ -31,6 +31,7 @@ import java.util.concurrent.ExecutionException;
 final class PodcastBridge {
     private final Activity activity;
     private ListenableFuture<MediaController> connection;
+    private JavaScriptReplyProxy playbackReply;
     private boolean closed;
 
     PodcastBridge(Activity activity, WebView webView, String appOrigin) {
@@ -70,7 +71,14 @@ final class PodcastBridge {
                 respond(reply, requestId, null, null);
                 return;
             }
-            if (connection == null) {
+            boolean connecting = connection == null;
+            if (connecting && !PodcastPlaybackService.isRunning()
+                    && ("state".equals(action) || "pause".equals(action))) {
+                respond(reply, requestId, PodcastPlaybackService.last(activity), null);
+                return;
+            }
+            playbackReply = reply;
+            if (connecting) {
                 SessionToken token = new SessionToken(activity, new ComponentName(activity, PodcastPlaybackService.class));
                 connection = new MediaController.Builder(activity, token).buildAsync();
             }
@@ -79,6 +87,20 @@ final class PodcastBridge {
                 if (closed || connection != pending) return;
                 try {
                     MediaController controller = pending.get();
+                    if (connecting) {
+                        controller.addListener(new Player.Listener() {
+                            @Override
+                            public void onEvents(Player player, Player.Events events) {
+                                if (closed || connection != pending) return;
+                                try {
+                                    // Request ID zero carries unsolicited playback changes.
+                                    respond(playbackReply, 0, snapshot(player), null);
+                                } catch (JSONException ignored) {
+                                    // The next state request can recover the player display.
+                                }
+                            }
+                        });
+                    }
                     control(controller, action, request);
                     respond(reply, requestId, snapshot(controller), null);
                 } catch (InterruptedException error) {
@@ -157,7 +179,7 @@ final class PodcastBridge {
         controller.play();
     }
 
-    private JSONObject snapshot(MediaController controller) throws JSONException {
+    private JSONObject snapshot(Player controller) throws JSONException {
         MediaItem current = controller.getCurrentMediaItem();
         if (current == null) {
             JSONObject last = PodcastPlaybackService.last(activity);

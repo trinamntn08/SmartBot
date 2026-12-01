@@ -1,4 +1,4 @@
-import { hasNativePodcastPlayer, nativePodcast } from './podcast-native.js';
+import { hasNativePodcastPlayer, nativePodcast, observeNativePlayback } from './podcast-native.js';
 import { activityIntervals } from './activity.js';
 
 function time(seconds) {
@@ -9,7 +9,7 @@ function time(seconds) {
   return `${hours ? `${hours}:${pad(minutes)}` : minutes}:${pad(total % 60)}`;
 }
 
-export function createPodcastPlayer(repository, panel, recordActivity, beforePlayback) {
+export function createPodcastPlayer(repository, panel, recordActivity, beforePlayback, nativePlaybackChanged) {
   const title = panel.querySelector('[data-player-title]');
   const musicLink = panel.querySelector('.podcast-player-title');
   const publisher = panel.querySelector('[data-player-publisher]');
@@ -37,6 +37,9 @@ export function createPodcastPlayer(repository, panel, recordActivity, beforePla
   let nativeRequest = 0;
   let nativeActions = 0;
   let nativeTimer;
+  let nativeConnected = false;
+  let lastTimelineUpdate = 0;
+  let timelineVisible = true;
   let seeking = false;
   let restorePosition;
   let listening;
@@ -69,8 +72,10 @@ export function createPodcastPlayer(repository, panel, recordActivity, beforePla
   }
 
   function render() {
+    if (!timelineVisible) return;
     panel.hidden = !current || dismissedEpisode === current.episode.id;
     if (panel.hidden) return;
+    lastTimelineUpdate = performance.now();
     if (title.textContent !== current.episode.title) {
       title.textContent = current.episode.title;
       title.title = current.episode.title;
@@ -118,6 +123,19 @@ export function createPodcastPlayer(repository, panel, recordActivity, beforePla
     });
   }
 
+  function applyNativeState(state, action) {
+    if (current?.episode.id !== state?.episode?.id) seeking = false;
+    const wasPlaying = Boolean(current?.playing);
+    const playing = Boolean(state?.active && state.playing);
+    if (playing && !wasPlaying) beforePlayback();
+    if (action === 'play' || (playing && !wasPlaying)) dismissedEpisode = undefined;
+    current = state?.active ? state : null;
+    updateRecent(state?.episode ? state : null);
+    if (!document.hidden) render();
+    updateNativeTimer();
+    if (wasPlaying !== playing) nativePlaybackChanged();
+  }
+
   async function callNative(action, args) {
     const request = ++nativeRequest;
     const isAction = action !== 'state';
@@ -125,13 +143,7 @@ export function createPodcastPlayer(repository, panel, recordActivity, beforePla
     try {
       const state = await nativePodcast(action, args);
       if (request !== nativeRequest) return;
-      if (current?.episode.id !== state?.episode?.id) seeking = false;
-      const startedPlaying = state?.playing && !current?.playing;
-      if (startedPlaying) beforePlayback();
-      if (action === 'play' || startedPlaying) dismissedEpisode = undefined;
-      current = state?.active ? state : null;
-      updateRecent(state?.episode ? state : null);
-      render();
+      applyNativeState(state, action);
     } finally {
       if (isAction) nativeActions--;
     }
@@ -169,7 +181,7 @@ export function createPodcastPlayer(repository, panel, recordActivity, beforePla
     if (audio.error) current.error = 'This episode could not play. Check your connection and retry.';
     if (['pause', 'seeked', 'ended', 'error'].includes(event.type)) checkpoint(true);
     else if (event.type === 'timeupdate' && current.playing) checkpoint();
-    render();
+    if (!document.hidden && (event.type !== 'timeupdate' || performance.now() - lastTimelineUpdate >= 1000)) render();
   }
 
   if (audio) {
@@ -183,7 +195,10 @@ export function createPodcastPlayer(repository, panel, recordActivity, beforePla
       audio.addEventListener(event, syncAudio);
     }
     document.addEventListener('visibilitychange', () => {
-      if (!document.hidden) return;
+      if (!document.hidden) {
+        render();
+        return;
+      }
       trackPlayback(Boolean(listening));
       checkpoint(true);
     });
@@ -376,6 +391,26 @@ export function createPodcastPlayer(repository, panel, recordActivity, beforePla
     finally { polling = false; }
   }
 
+  function updateNativeTimer() {
+    if (!document.hidden && timelineVisible && current?.playing) {
+      nativeTimer ??= setInterval(syncNative, 1000);
+    } else {
+      clearInterval(nativeTimer);
+      nativeTimer = undefined;
+    }
+  }
+
+  if (hasNativePodcastPlayer) {
+    observeNativePlayback(state => { if (!nativeActions) applyNativeState(state); });
+    document.addEventListener('visibilitychange', () => {
+      updateNativeTimer();
+      if (!document.hidden && nativeConnected) {
+        render();
+        void syncNative();
+      }
+    });
+  }
+
   return {
     play,
     pause() {
@@ -383,12 +418,20 @@ export function createPodcastPlayer(repository, panel, recordActivity, beforePla
       if (current) void dismiss();
       else if (!audio) void callNative('pause').catch(error => { if (current) nativeFailure(error); });
     },
-    setExpanded(expanded) {
+    setScreen(expanded, showTimeline) {
       panel.classList.toggle('is-compact', !expanded);
       if (expanded) musicLink.removeAttribute('href');
       else {
         musicLink.setAttribute('href', '#podcasts');
         closeSpeed(false);
+      }
+      if (timelineVisible !== showTimeline) {
+        timelineVisible = showTimeline;
+        updateNativeTimer();
+        if (showTimeline) {
+          render();
+          if (hasNativePodcastPlayer && current?.playing) void syncNative();
+        }
       }
     },
     subscribe(listener) {
@@ -396,10 +439,12 @@ export function createPodcastPlayer(repository, panel, recordActivity, beforePla
       listener(recent);
       return () => listeners.delete(listener);
     },
+    playingNative() {
+      return hasNativePodcastPlayer && Boolean(current?.playing);
+    },
     connect() {
-      if (!hasNativePodcastPlayer || nativeTimer) return;
-      nativeTimer = setInterval(syncNative, 1000);
-      document.addEventListener('visibilitychange', syncNative);
+      if (!hasNativePodcastPlayer || nativeConnected) return;
+      nativeConnected = true;
       void syncNative();
     },
   };

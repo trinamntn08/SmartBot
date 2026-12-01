@@ -79,3 +79,15 @@ test('calendar formatting follows timezone changes and survives an invalid timez
   assert.throws(() => localDay(instant, 'Invalid/Zone'), RangeError);
   assert.deepEqual(localDay(instant, 'Europe/Paris'), { date: '2026-11-23', timeZone: 'Europe/Paris' });
 });
+
+test('single-digit local days reopen older plans under the padded date', () => {
+  const day = localDay(new Date('2026-01-02T03:00:00Z'), 'UTC');
+  assert.equal(day.date, '2026-01-02');
+  const routine = setup();
+  ensurePlan(routine, { ...day, date: '2026-01-2' });
+  updateReading(routine, '2026-01-2', { type: 'estimate', minutes: 14 });
+  ensurePlan(routine, day);
+  assert.deepEqual(Object.keys(routine.plans), [day.date]);
+  assert.equal(routine.plans[day.date].reading.minutes, 14);
+  assert.equal(routine.plans[day.date].date, day.date);
+});

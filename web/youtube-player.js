@@ -40,7 +40,7 @@ export function createYouTubePlayer(panel, view, pauseOtherPlayers) {
   let launcher;
 
   const canPlay = () => visible && !document.hidden && navigator.onLine
-    && !document.querySelector('dialog[open]') && !document.querySelector('.book-reader');
+    && !document.querySelector('dialog[open]') && !document.body.classList.contains('reading-book');
 
   function checkPlayback() {
     if (!player?.pauseVideo) return;
@@ -64,6 +64,7 @@ export function createYouTubePlayer(panel, view, pauseOtherPlayers) {
     visible = false;
     startWhenVisible = false;
     observer.disconnect();
+    visibility.disconnect();
     player?.destroy?.();
     player = undefined;
     slot.replaceChildren();
@@ -111,6 +112,8 @@ export function createYouTubePlayer(panel, view, pauseOtherPlayers) {
             frame.title = `YouTube player for ${video.title}`;
             startWhenVisible = !document.hidden;
             observer.observe(frame);
+            for (const dialog of document.querySelectorAll('dialog')) visibility.observe(dialog, { attributeFilter: ['open'] });
+            visibility.observe(document.body, { attributeFilter: ['class'] });
           },
           onStateChange(event) {
             if (attempt !== sequence) return;
@@ -143,8 +146,6 @@ export function createYouTubePlayer(panel, view, pauseOtherPlayers) {
   window.addEventListener('pagehide', () => player?.pauseVideo?.());
   window.addEventListener('offline', checkPlayback);
   const visibility = new MutationObserver(checkPlayback);
-  for (const dialog of document.querySelectorAll('dialog')) visibility.observe(dialog, { attributeFilter: ['open'] });
-  visibility.observe(view, { childList: true, subtree: true });
 
   return {
     open,
