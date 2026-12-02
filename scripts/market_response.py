@@ -4,7 +4,7 @@ from dataclasses import dataclass
 import json
 from urllib.parse import parse_qs
 
-from market_api import crypto_history, daily_prices, euronext_history, market_archive, vietnam_history
+from market_api import crypto_history, daily_prices, euronext_history, market_archive, vietnam_history, yahoo_history
 
 
 DAILY = "/api/markets/daily"
@@ -12,7 +12,8 @@ ARCHIVE = "/api/markets/archive"
 CRYPTO = "/api/markets/crypto"
 VIETNAM = "/api/markets/vietnam"
 EURONEXT = "/api/markets/euronext"
-MARKET_PATHS = frozenset({DAILY, ARCHIVE, CRYPTO, VIETNAM, EURONEXT})
+YAHOO = "/api/markets/yahoo"
+MARKET_PATHS = frozenset({DAILY, ARCHIVE, CRYPTO, VIETNAM, EURONEXT, YAHOO})
 
 
 @dataclass(frozen=True)
@@ -39,6 +40,8 @@ def market_response(path, raw_query):
         return MarketResponse(vietnam_history(parameter("symbol")))
     if path == EURONEXT:
         return MarketResponse(euronext_history(parameter("symbol")))
+    if path == YAHOO:
+        return MarketResponse(yahoo_history(parameter("symbol")))
     if path == ARCHIVE:
         body, content_range, etag = market_archive(parameter("start"), parameter("end"))
         return MarketResponse(body, content_type="application/octet-stream", status=206,

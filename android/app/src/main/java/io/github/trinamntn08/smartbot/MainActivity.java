@@ -317,6 +317,8 @@ public final class MainActivity extends Activity {
                 || ("www.dnse.com.vn".equals(uri.getAuthority()) && "/".equals(path))
                 || ("live.euronext.com".equals(uri.getAuthority()) && path != null
                     && path.matches("/en/product/(equities|indices)/[A-Z]{2}[A-Z0-9]{9}[0-9]-(XPAR|XAMS|XBRU|XLIS)"))
+                || ("finance.yahoo.com".equals(uri.getAuthority()) && path != null
+                    && path.matches("/quote/((EUR|GBP|JPY|AUD)?VND=X|GC=F)/history/"))
                 || "www.alphavantage.co".equals(uri.getAuthority());
     }
 

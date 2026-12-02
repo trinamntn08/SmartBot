@@ -118,6 +118,16 @@ final class MarketFeed {
                 "Euronext market history unavailable");
     }
 
+    static WebResourceResponse yahoo(WebResourceRequest request) {
+        if (!"GET".equals(request.getMethod())) return error(403, "Forbidden");
+        String symbol = parameter(request, "symbol");
+        if (!symbol.matches("(VND|EURVND|GBPVND|JPYVND|AUDVND)=X|GC=F")) {
+            return error(400, "Invalid currency or gold symbol");
+        }
+        String url = "https://query1.finance.yahoo.com/v8/finance/chart/" + symbol + "?range=1y&interval=1d";
+        return downloadHistory(url, "application/json", MAX_HISTORY, "Currency or gold history unavailable");
+    }
+
     private static WebResourceResponse downloadHistory(String url, String mimeType, int limit, String message) {
         HttpURLConnection connection = null;
         try {

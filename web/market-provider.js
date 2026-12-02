@@ -22,7 +22,12 @@ export function validatePrices(data, symbol) {
 }
 
 export async function fetchMarketHistory(symbol, signal) {
-  const euronextCode = marketSymbol(symbol)?.euronextCode;
+  const listing = marketSymbol(symbol);
+  if (listing?.yahooTicker) {
+    const { vndHistory } = await import('./market-vnd.js');
+    return vndHistory(listing, signal);
+  }
+  const euronextCode = listing?.euronextCode;
   if (euronextCode) {
     const { euronextHistory } = await import('./market-euronext.js');
     return euronextHistory(symbol, euronextCode, signal);

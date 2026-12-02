@@ -48,7 +48,20 @@ const vnIndex = {
   symbol: 'HOSE:VNINDEX', label: 'VNINDEX', name: 'VN-Index', currency: 'points',
   market: 'HOSE index', tradingView: 'HOSE-VNINDEX', aliases: ['VN Index', 'Vietnam Index'],
 };
-const regionalMarkets = new Map([vnIndex, ...euronextListings].map(listing => [listing.symbol, listing]));
+const vndListings = [
+  ['USD', 'US dollar', 'VND=X', 'FX_IDC-USDVND'],
+  ['EUR', 'Euro', 'EURVND=X', 'FX_IDC-EURVND'],
+  ['GBP', 'British pound', 'GBPVND=X', 'FX_IDC-GBPVND'],
+  ['JPY', 'Japanese yen', 'JPYVND=X', 'FX_IDC-JPYVND'],
+  ['AUD', 'Australian dollar', 'AUDVND=X', 'FX_IDC-AUDVND'],
+  ['XAU', 'Gold futures per troy ounce', 'GC=F', 'COMEX-GC1!', 'Gold', 'Gold to VND'],
+].map(([base, name, yahooTicker, tradingView, ...aliases]) => ({
+  symbol: `VND:${base}`, label: `${base}/VND`, name, currency: 'VND', yahooTicker, tradingView,
+  market: base === 'XAU' ? 'Gold futures · VND per troy ounce' : 'Exchange rate · VND',
+  sourceUrl: `https://finance.yahoo.com/quote/${encodeURIComponent(yahooTicker)}/history/`,
+  aliases: [base, `${base}VND`, `${base}-VND`, `${base} VND`, `${base} to VND`, ...aliases],
+}));
+const regionalMarkets = new Map([vnIndex, ...euronextListings, ...vndListings].map(listing => [listing.symbol, listing]));
 
 export function marketSymbol(symbol, name = symbol, exchange = '') {
   if (typeof symbol !== 'string' || typeof name !== 'string' || !name.trim() || name.length > 160) return null;
@@ -100,7 +113,7 @@ export async function searchMarkets(text, saved) {
     equityCatalog('market-catalog.json'), equityCatalog('market-vietnam-catalog.json'),
   ]);
   const savedBySymbol = new Map(saved.map(listing => [listing.symbol, listing]));
-  const available = [...defaultMarkets, ...euronextListings, ...knownCrypto, ...us, ...vietnam, ...saved];
+  const available = [...defaultMarkets, ...euronextListings, ...vndListings, ...knownCrypto, ...us, ...vietnam, ...saved];
   const matches = [];
   const seen = new Set();
   for (const listing of available) {
@@ -108,7 +121,7 @@ export async function searchMarkets(text, saved) {
     seen.add(listing.symbol);
     const names = [listing.name, ...(listing.aliases ?? [])].map(normalizeSearch);
     const base = listing.label.replace(/\/USD$/, '');
-    const rank = listing.symbol === symbolQuery || base === symbolQuery ? 0 : names.includes(query) ? 1
+    const rank = listing.symbol === symbolQuery || listing.label === query || base === symbolQuery ? 0 : names.includes(query) ? 1
       : listing.symbol.startsWith(symbolQuery) || base.startsWith(symbolQuery) ? 2
       : names.some(name => name.startsWith(query)) ? 3
       : names.some(name => name.includes(query)) ? 4 : -1;

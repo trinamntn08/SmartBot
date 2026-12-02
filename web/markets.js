@@ -21,6 +21,7 @@ const historySources = {
   coinbaseArchive: ['Coinbase daily closes on GitHub', 'https://github.com/akpasz/btc-data'],
   dnse: ['DNSE', 'https://www.dnse.com.vn/'],
   euronext: ['Euronext', 'https://live.euronext.com/en'],
+  yahoo: ['Yahoo Finance', 'https://finance.yahoo.com/'],
 };
 
 function preferBundled(bundled, saved) {
@@ -112,7 +113,7 @@ export function renderMarkets(view, focusHeading) {
             <tbody></tbody>
           </table>
         </details>
-        <p class="market-source">Source · <a></a></p>
+        <p class="market-source">Source · <a></a><span hidden> · <a href="https://finance.yahoo.com/quote/VND%3DX/history/">USD/VND</a></span></p>
       </div>
       <div class="market-actions" hidden>
         <button class="market-retry" type="button">Retry chart</button>
@@ -415,7 +416,9 @@ export function renderMarkets(view, focusHeading) {
   function showHistory(record, message = '') {
     prices = record.prices;
     const [label, url] = historySources[record.source];
-    historyLink.textContent = label;
+    const isGold = selected.listing.symbol === 'VND:XAU';
+    historyLink.textContent = isGold ? 'Yahoo Finance gold futures' : label;
+    historyLink.nextElementSibling.hidden = !isGold;
     historyLink.href = selected.listing.sourceUrl ?? url;
     status.textContent = message;
     history.hidden = false;
@@ -437,7 +440,10 @@ export function renderMarkets(view, focusHeading) {
     prices = undefined;
     actions.hidden = true;
     history.hidden = true;
-    link.href = `https://www.tradingview.com/symbols/${tradingView}/`;
+    const vndPair = row.listing.symbol.startsWith('VND:');
+    link.textContent = vndPair ? 'Open on Yahoo Finance' : 'Open on TradingView';
+    link.href = vndPair ? row.listing.sourceUrl
+      : `https://www.tradingview.com/symbols/${tradingView}/`;
     const savedMessage = record => record?.bundled ? 'Showing closing prices included with this build.' : 'Showing saved closing prices.';
     if (saved) showHistory(saved, saved.bundled ? savedMessage(saved) : '');
     else {
@@ -453,7 +459,7 @@ export function renderMarkets(view, focusHeading) {
       return;
     }
     if (!force && isFresh(current)
-      && (chartStyle === 'line' || current.source === 'euronext' || hasCandle(current.prices.at(-1)))) return;
+      && (chartStyle === 'line' || ['euronext', 'yahoo'].includes(current.source) || hasCandle(current.prices.at(-1)))) return;
 
     try {
       await refreshHistory(row);

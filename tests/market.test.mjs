@@ -103,3 +103,35 @@ test('the watchlist preserves older additions and saves reorders, removals, and 
   assert(marketRepository.setSaved(netflix, true));
   assert.deepEqual(marketRepository.watchlist(), [index, netflix]);
 });
+
+test('VND pairs are searchable and gold futures convert using the matching session rate', async (context) => {
+  context.mock.method(Date, 'now', () => Date.parse('2026-07-24T18:00:00Z'));
+  context.mock.method(globalThis, 'fetch', async url => {
+    const ticker = new URL(url, 'http://localhost').searchParams.get('symbol');
+    if (!ticker) return Response.json({});
+    const gold = ticker === 'GC=F';
+    const rows = gold
+      ? [['2026-07-22T13:00:00Z', 2400], ['2026-07-23T13:00:00Z', 2500], ['2026-07-24T13:00:00Z', 2600]]
+      : [['2026-07-21T23:00:00Z', null], ['2026-07-22T23:00:00Z', 25000], ['2026-07-23T23:00:00Z', 26000]];
+    return Response.json({ chart: { result: [{
+      meta: { exchangeTimezoneName: gold ? 'America/New_York' : 'Europe/London' },
+      timestamp: rows.map(([time]) => Date.parse(time) / 1000),
+      indicators: { quote: [{ close: rows.map(([, close]) => close) }] },
+    }] } });
+  });
+
+  for (const [query, symbol] of [
+    ['USD/VND', 'VND:USD'], ['eur to vnd', 'VND:EUR'], ['jpyvnd', 'VND:JPY'], ['gold to vnd', 'VND:XAU'],
+  ]) {
+    const [listing] = await searchMarkets(query, []);
+    assert.equal(listing.symbol, symbol);
+    assert.equal(listing.currency, 'VND');
+    assert.deepEqual(marketSymbol(symbol), listing);
+  }
+  assert.deepEqual(await fetchMarketHistory('VND:USD'), {
+    source: 'yahoo', prices: [{ date: '2026-07-23', close: 25000 }],
+  });
+  assert.deepEqual(await fetchMarketHistory('VND:XAU'), {
+    source: 'yahoo', prices: [{ date: '2026-07-23', close: 62500000 }],
+  });
+});

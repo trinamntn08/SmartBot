@@ -89,6 +89,13 @@ def euronext_history(symbol):
     return download_history(f"{EURONEXT_HISTORY}/{symbol}/1Y", MAX_RESPONSE, "Euronext closing prices")
 
 
+def yahoo_history(symbol):
+    if symbol not in {"VND=X", "EURVND=X", "GBPVND=X", "JPYVND=X", "AUDVND=X", "GC=F"}:
+        raise MarketError(400, "Choose a supported currency or gold symbol.")
+    url = f"https://query1.finance.yahoo.com/v8/finance/chart/{symbol}?range=1y&interval=1d"
+    return download_history(url, MAX_RESPONSE, "Currency or gold closing prices")
+
+
 def download_history(url, limit, description):
     try:
         with urlopen(Request(url, headers={"User-Agent": "SmartBot"}), timeout=10) as response:

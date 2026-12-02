@@ -41,6 +41,7 @@ final class AppAssetRouter {
         if ((ASSET_PATH + "api/markets/archive").equals(uri.getPath())) return MarketFeed.read(request);
         if ((ASSET_PATH + "api/markets/crypto").equals(uri.getPath())) return MarketFeed.crypto(request);
         if ((ASSET_PATH + "api/markets/vietnam").equals(uri.getPath())) return MarketFeed.vietnam(request);
+        if ((ASSET_PATH + "api/markets/yahoo").equals(uri.getPath())) return MarketFeed.yahoo(request);
         if ((ASSET_PATH + "api/markets/euronext").equals(uri.getPath())) return MarketFeed.euronext(request);
         String podcastPath = ASSET_PATH + "api/podcasts/";
         if (uri.getEncodedPath().startsWith(podcastPath)) {
