@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 
+import { cryptoFourHourHistory } from '../web/market-crypto.js';
 import { fetchMarketHistory } from '../web/market-provider.js';
 import { marketRepository } from '../web/market-repository.js';
 import { defaultMarkets, marketSymbol, searchMarkets } from '../web/market-symbols.js';
@@ -134,4 +135,24 @@ test('VND pairs are searchable and gold futures convert using the matching sessi
   assert.deepEqual(await fetchMarketHistory('VND:XAU'), {
     source: 'yahoo', prices: [{ date: '2026-07-23', close: 62500000 }],
   });
+});
+
+test('four-hour crypto history keeps distinct completed intervals on the same day', async (context) => {
+  context.mock.method(Date, 'now', () => Date.parse('2026-07-24T11:00:00Z'));
+  const request = context.mock.method(globalThis, 'fetch', async () => Response.json({
+    data: {
+      pair: 'BTC/USD',
+      ohlc: [8, 0, 4].map(hour => ({
+        timestamp: String(Date.UTC(2026, 6, 24, hour) / 1000),
+        open: '101', high: '110', low: '100', close: String(102 + hour),
+      })),
+    },
+  }));
+  const record = await cryptoFourHourHistory('BTC-USD');
+  assert.equal(request.mock.calls[0].arguments[0], './api/markets/crypto?symbol=BTC-USD&source=bitstamp-4h');
+  assert.equal(record.source, 'bitstamp');
+  assert.deepEqual(record.prices, [
+    { date: '2026-07-24T00:00:00.000Z', open: 101, high: 110, low: 100, close: 102 },
+    { date: '2026-07-24T04:00:00.000Z', open: 101, high: 110, low: 100, close: 106 },
+  ]);
 });

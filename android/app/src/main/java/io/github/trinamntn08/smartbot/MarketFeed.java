@@ -82,8 +82,10 @@ final class MarketFeed {
         String mimeType = "application/json";
         String url;
         int limit = MAX_RANGE;
-        if ("bitstamp".equals(source)) {
-            url = "https://www.bitstamp.net/api/v2/ohlc/" + pair + "/?step=86400&limit=400&exclude_current_candle=true";
+        if ("bitstamp".equals(source) || "bitstamp-4h".equals(source)) {
+            int step = "bitstamp-4h".equals(source) ? 14400 : 86400;
+            url = "https://www.bitstamp.net/api/v2/ohlc/" + pair + "/?step=" + step
+                    + "&limit=400&exclude_current_candle=true";
             limit = MAX_HISTORY;
         } else if ("archive".equals(source) && "BTC-USD".equals(symbol)) {
             url = BITCOIN_CSV;
