@@ -1,15 +1,15 @@
 import { fetchMarketHistory, fetchPrices, hasCandle } from './market-provider.js';
-import { cryptoFourHourHistory, fetchCryptoQuote } from './market-crypto.js';
+import { fetchCryptoQuote } from './market-crypto.js';
 import { marketRepository } from './market-repository.js';
 import { marketQuote, renderMarketQuote, renderPriceChart } from './market-chart.js';
 import { defaultMarkets, searchMarkets } from './market-symbols.js';
 import { enableWatchlistReordering } from './market-watchlist-reorder.js';
 
 const ranges = [
+  ['4h', '4h', '4 hours'], ['1d', '1D', '1 day'],
   ['7', '1W', '1 week'], ['30', '1M', '1 month'], ['90', '3M', '3 months'],
   ['180', '6M', '6 months'], ['ytd', 'YTD', 'Year to date'], ['365', '1Y', '1 year'],
 ];
-const intervals = [['4h', '4h', 'Four-hour intervals'], ['1d', '1D', 'Daily intervals']];
 const chartStyles = [['line', 'Line'], ['candles', 'Candles']];
 const cryptoRefreshInterval = 5 * 60 * 1000;
 const historySources = {
@@ -54,7 +54,6 @@ function isFresh(record) {
 export function renderMarkets(view, focusHeading) {
   const lastChart = marketRepository.lastChart();
   let range = ranges.some(([value]) => value === lastChart?.range) ? lastChart.range : '30';
-  let interval = lastChart?.interval === '4h' || lastChart?.range === '4h' ? '4h' : '1d';
   let chartStyle = lastChart?.style === 'candles' ? 'candles' : 'line';
   view.innerHTML = `<h1 class="market-heading" tabindex="-1">Markets</h1>
     <section class="market-watchlist" aria-labelledby="market-watchlist-title">
@@ -94,17 +93,10 @@ export function renderMarkets(view, focusHeading) {
       <p class="market-status" role="status"></p>
       <div class="market-quote" hidden></div>
       <div class="market-history" hidden>
-        <div class="market-chart-options">
-          <div class="market-chart-style market-interval" role="group" aria-label="Chart interval" hidden>
-            ${intervals.map(([value, short, label]) => `<button type="button" value="${value}" aria-label="${label}"
-              aria-pressed="${value === interval}">${short}</button>`).join('')}
-          </div>
-          <div class="market-chart-style" role="group" aria-label="Chart type">
-            ${chartStyles.map(([value, label]) => `<button type="button" value="${value}"
-              aria-pressed="${value === chartStyle}">${label}</button>`).join('')}
-          </div>
+        <div class="market-chart-style" role="group" aria-label="Chart type">
+          ${chartStyles.map(([value, label]) => `<button type="button" value="${value}"
+            aria-pressed="${value === chartStyle}">${label}</button>`).join('')}
         </div>
-        <p class="market-chart-notice market-interval-status" role="status" hidden></p>
         <figure class="market-chart"></figure>
         <div class="market-period" role="group" aria-label="Chart range">
           ${ranges.map(([value, short, label]) => `<button type="button" value="${value}" aria-label="${label}"
@@ -117,7 +109,7 @@ export function renderMarkets(view, focusHeading) {
         <details class="market-prices">
           <summary>Price history table</summary>
           <table class="market-table">
-            <thead><tr><th scope="col" class="market-table-date">Date</th><th scope="col" class="market-table-currency">Closing price</th></tr></thead>
+            <thead><tr><th scope="col">Date</th><th scope="col" class="market-table-currency">Closing price</th></tr></thead>
             <tbody></tbody>
           </table>
         </details>
@@ -143,11 +135,7 @@ export function renderMarkets(view, focusHeading) {
   const name = panel.querySelector('#market-instrument-name');
   const exchangeLabel = panel.querySelector('.market-instrument p');
   const remove = panel.querySelector('.market-remove');
-  const styleControls = panel.querySelector('[aria-label="Chart type"]');
-  const intervalControls = panel.querySelector('.market-interval');
-  const intervalStatus = panel.querySelector('.market-interval-status');
-  const figure = panel.querySelector('.market-chart');
-  const chartDetails = panel.querySelectorAll('.market-summary, .market-prices, .market-source');
+  const styleControls = panel.querySelector('.market-chart-style');
   const period = panel.querySelector('.market-period');
   const quote = panel.querySelector('.market-quote');
   const history = panel.querySelector('.market-history');
@@ -158,6 +146,7 @@ export function renderMarkets(view, focusHeading) {
   const link = panel.querySelector('.market-link');
   const controller = new AbortController();
   const { signal } = controller;
+  let prices;
   let chartLoad;
   let watchlistRefresh;
   let quoteTimer;
@@ -233,7 +222,6 @@ export function renderMarkets(view, focusHeading) {
     if (!signal.aborted && preferBundled(bundled, row.record)) {
       row.record = bundled;
       drawRow(row);
-      if (row === selected) drawQuote();
     }
   }
 
@@ -241,7 +229,6 @@ export function renderMarkets(view, focusHeading) {
     row.historyRequest ??= fetchLatestHistory(row.listing.symbol, row.record, signal).then(record => {
       row.record = record;
       drawRow(row);
-      if (row === selected) drawQuote();
     }).finally(() => { row.historyRequest = undefined; });
     return row.historyRequest;
   }
@@ -375,6 +362,7 @@ export function renderMarkets(view, focusHeading) {
   function showWatchlist(focus) {
     selected = undefined;
     chartLoad = undefined;
+    prices = undefined;
     panel.hidden = true;
     back.hidden = true;
     watchlist.hidden = false;
@@ -416,72 +404,22 @@ export function renderMarkets(view, focusHeading) {
   }
 
   function drawQuote() {
-    renderMarketQuote(quote, selected.record?.prices, selected.trade, selected.listing.currency);
+    renderMarketQuote(quote, prices, selected.trade, selected.listing.currency);
   }
 
-  function drawChart(message = '') {
-    const { symbol, currency, market } = selected.listing;
-    const intraday = market === 'Crypto' && interval === '4h';
-    const record = intraday ? selected.intraday : selected.record;
-    const chartRange = intraday && !['7', '30'].includes(range) ? '30' : range;
-    intervalControls.hidden = market !== 'Crypto';
-    for (const button of intervalControls.querySelectorAll('button')) {
-      button.setAttribute('aria-pressed', String(button.value === interval));
-    }
-    for (const button of period.querySelectorAll('button')) {
-      button.hidden = intraday && !['7', '30'].includes(button.value);
-      button.setAttribute('aria-pressed', String(button.value === chartRange));
-    }
-    intervalStatus.textContent = message;
-    intervalStatus.hidden = !message;
-    figure.hidden = !record;
-    for (const detail of chartDetails) detail.hidden = !record;
-    marketRepository.saveChart(symbol, range, chartStyle, interval);
-    if (!record) return;
+  function drawChart() {
+    const { symbol, currency } = selected.listing;
+    renderPriceChart(history, prices, range, chartStyle, currency);
+    marketRepository.saveChart(symbol, range, chartStyle);
+  }
 
+  function showHistory(record, message = '') {
+    prices = record.prices;
     const [label, url] = historySources[record.source];
-    const isGold = symbol === 'VND:XAU';
+    const isGold = selected.listing.symbol === 'VND:XAU';
     historyLink.textContent = isGold ? 'Yahoo Finance gold futures' : label;
     historyLink.nextElementSibling.hidden = !isGold;
     historyLink.href = selected.listing.sourceUrl ?? url;
-    renderPriceChart(history, record.prices, chartRange, chartStyle, currency, intraday ? '4h' : '1d');
-  }
-
-  async function loadIntraday(row, stillOpen, force) {
-    const { symbol } = row.listing;
-    row.intraday ??= marketRepository.get(symbol, '4h');
-    history.hidden = false;
-    const offline = navigator.onLine === false;
-    const savedMessage = 'Showing saved four-hour prices.';
-    if (offline) {
-      drawChart(row.intraday ? savedMessage : 'Connect to the internet to load four-hour prices.');
-      return;
-    }
-    if (!force && marketRepository.isFresh(row.intraday)
-      && Date.parse(row.intraday.prices.at(-1).date) + 8 * 60 * 60 * 1000 > Date.now()) {
-      drawChart();
-      return;
-    }
-
-    drawChart(row.intraday ? savedMessage : 'Loading four-hour prices…');
-    try {
-      row.intradayRequest ??= cryptoFourHourHistory(symbol, signal).then(({ prices, source }) => {
-        if (signal.aborted) return;
-        if (row.intraday && row.intraday.prices.at(-1).date > prices.at(-1).date) {
-          throw new Error('The market update is no longer current.');
-        }
-        row.intraday = marketRepository.save(symbol, prices, source, '4h');
-      }).finally(() => { row.intradayRequest = undefined; });
-      await row.intradayRequest;
-      if (stillOpen()) drawChart();
-    } catch {
-      if (!stillOpen()) return;
-      drawChart(row.intraday ? savedMessage : 'Four-hour prices are unavailable for this symbol.');
-      actions.hidden = false;
-    }
-  }
-
-  function showHistory(message = '') {
     status.textContent = message;
     history.hidden = false;
     drawQuote();
@@ -499,29 +437,23 @@ export function renderMarkets(view, focusHeading) {
     exchangeLabel.textContent = `${label} · ${market}`;
     remove.setAttribute('aria-label', `Remove ${label} from watchlist`);
     const saved = row.record;
+    prices = undefined;
     actions.hidden = true;
     history.hidden = true;
     const vndPair = row.listing.symbol.startsWith('VND:');
     link.textContent = vndPair ? 'Open on Yahoo Finance' : 'Open on TradingView';
     link.href = vndPair ? row.listing.sourceUrl
       : `https://www.tradingview.com/symbols/${tradingView}/`;
-    drawQuote();
-    if (market === 'Crypto' && interval === '4h') {
-      status.textContent = '';
-      await loadIntraday(row, stillOpen, force);
-      return;
-    }
     const savedMessage = record => record?.bundled ? 'Showing closing prices included with this build.' : 'Showing saved closing prices.';
-    if (saved) showHistory(saved.bundled ? savedMessage(saved) : '');
+    if (saved) showHistory(saved, saved.bundled ? savedMessage(saved) : '');
     else {
-      history.hidden = market !== 'Crypto';
-      if (!history.hidden) drawChart();
+      drawQuote();
       status.textContent = `Loading ${label} chart…`;
     }
     await loadBundled(row);
     if (!stillOpen()) return;
     const current = row.record;
-    if (current && current !== saved) showHistory(current.bundled ? savedMessage(current) : '');
+    if (current && current !== saved) showHistory(current, current.bundled ? savedMessage(current) : '');
     if (navigator.onLine === false) {
       status.textContent = current ? savedMessage(current) : 'Connect to the internet to load the price chart.';
       return;
@@ -531,7 +463,7 @@ export function renderMarkets(view, focusHeading) {
 
     try {
       await refreshHistory(row);
-      if (stillOpen()) showHistory();
+      if (stillOpen()) showHistory(row.record);
     } catch {
       if (!stillOpen()) return;
       status.textContent = current ? savedMessage(current) : 'Daily closing prices are unavailable right now.';
@@ -577,26 +509,20 @@ export function renderMarkets(view, focusHeading) {
   });
   period.addEventListener('click', (event) => {
     const button = event.target.closest('button');
-    if (!button || button.hidden || button.getAttribute('aria-pressed') === 'true') return;
+    if (!button || range === button.value || !prices) return;
+    period.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
+    button.setAttribute('aria-pressed', 'true');
     range = button.value;
-    drawChart(intervalStatus.textContent);
-  });
-  intervalControls.addEventListener('click', event => {
-    const button = event.target.closest('button');
-    if (!button || interval === button.value) return;
-    interval = button.value;
-    void load();
+    drawChart();
   });
   styleControls.addEventListener('click', (event) => {
     const button = event.target.closest('button');
-    if (!button || chartStyle === button.value) return;
+    if (!button || chartStyle === button.value || !prices) return;
     styleControls.querySelector('[aria-pressed="true"]').setAttribute('aria-pressed', 'false');
     button.setAttribute('aria-pressed', 'true');
     chartStyle = button.value;
-    drawChart(intervalStatus.textContent);
-    const latest = selected.record?.prices.at(-1);
-    if (chartStyle === 'candles' && (selected.listing.market !== 'Crypto' || interval === '1d')
-      && latest && !hasCandle(latest)) reload();
+    drawChart();
+    if (chartStyle === 'candles' && !hasCandle(prices.at(-1))) reload();
   });
   retry.addEventListener('click', () => {
     void load(true);

@@ -16,10 +16,6 @@ const percent = new Intl.NumberFormat(undefined, { style: 'percent', signDisplay
 const dates = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeZone: 'UTC' });
 const quoteTimes = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' });
 const shortDates = new Intl.DateTimeFormat(undefined, { month: 'short', day: 'numeric', timeZone: 'UTC' });
-const shortTimes = new Intl.DateTimeFormat(undefined, {
-  month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZone: 'UTC',
-});
-const intervalTimes = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short', timeZone: 'UTC' });
 const axisPrices = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 });
 const signedPoints = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2, signDisplay: 'exceptZero' });
 const smallAxisPrices = new Intl.NumberFormat(undefined, { maximumFractionDigits: 8 });
@@ -41,11 +37,13 @@ function formatPrice(price, currency, signed = false) {
 }
 
 function visiblePrices(series, range) {
+  if (range === '1d') return series.slice(-1);
+  if (range === '4h') return series.slice(-4);
   const lastDate = Date.parse(series.at(-1).date);
   const start = range === 'ytd'
-    ? Date.UTC(new Date(lastDate).getUTCFullYear(), 0, 1) - 1
-    : lastDate - Number(range) * dayLength;
-  return series.filter(({ date }) => Date.parse(date) > start);
+    ? Date.UTC(new Date(lastDate).getUTCFullYear(), 0, 1)
+    : lastDate - (Number(range) - 1) * dayLength;
+  return series.filter(({ date }) => Date.parse(date) >= start);
 }
 
 function chartScale(low, high) {
@@ -124,14 +122,11 @@ function candleShapes(points, y) {
   }).join('');
 }
 
-function renderGraph(figure, points, scale, change, previous, style, currency, interval) {
+function renderGraph(figure, points, scale, change, previous, style, currency) {
   const first = points[0];
   const last = points.at(-1);
   const candles = style === 'candles' ? candleShapes(points, scale.y) : '';
-  const intraday = interval === '4h';
-  const label = `${intraday ? '4-hour' : 'Daily'} ${candles ? 'candlesticks' : 'closing prices'}`;
-  const pointTimes = intraday ? shortTimes : shortDates;
-  const fullTimes = intraday ? intervalTimes : dates;
+  const label = candles ? 'Daily candlesticks' : 'Daily closing prices';
   const line = points.map(({ x, y }) => `${x.toFixed(2)},${y.toFixed(2)}`).join(' ');
   const bottom = plotHeight - plotInset;
   const referenceY = previous ? scale.y(previous.close) : null;
@@ -140,7 +135,7 @@ function renderGraph(figure, points, scale, change, previous, style, currency, i
   if (last.time - first.time >= 4 * dayLength) dateLabels.push((first.time + last.time) / 2);
   if (last.time !== first.time) dateLabels.push(last.time);
   figure.innerHTML = `<figcaption class="market-chart-caption">
-      <span>${label}${intraday ? ' · UTC' : ''}</span>
+      <span>${label}</span>
       <span class="market-point-reading" aria-hidden="true"></span>
     </figcaption>
     ${style === 'candles' && !candles ? '<p class="market-chart-notice">Candlesticks are unavailable for this range. Showing closing prices.</p>' : ''}
@@ -178,7 +173,7 @@ function renderGraph(figure, points, scale, change, previous, style, currency, i
     const close = formatPrice(point.close, currency);
     const fields = candles && hasCandle(point)
       ? [['Open', point.open], ['High', point.high], ['Low', point.low], ['Close', point.close]] : [];
-    reading.textContent = fields.length ? pointTimes.format(point.time) : `${pointTimes.format(point.time)} · ${close}`;
+    reading.textContent = fields.length ? shortDates.format(point.time) : `${shortDates.format(point.time)} · ${close}`;
     for (const [field, value] of fields) {
       const label = document.createElement('span');
       label.textContent = `${field[0]} ${formatPrice(value, currency)}`;
@@ -192,7 +187,7 @@ function renderGraph(figure, points, scale, change, previous, style, currency, i
     if (slider) {
       slider.value = index;
       const values = fields.length ? fields.map(([field, value]) => `${field} ${formatPrice(value, currency)}`).join(', ') : close;
-      slider.setAttribute('aria-valuetext', `${fullTimes.format(point.time)}, ${values}`);
+      slider.setAttribute('aria-valuetext', `${dates.format(point.time)}, ${values}`);
     }
   }
 
@@ -212,7 +207,7 @@ function renderGraph(figure, points, scale, change, previous, style, currency, i
   inspect(points.length - 1);
 }
 
-export function renderPriceChart(view, series, range, style, currency, interval = '1d') {
+export function renderPriceChart(view, series, range, style, currency) {
   const prices = visiblePrices(series, range);
   const latest = prices.at(-1);
   const previous = series.at(-2);
@@ -224,14 +219,12 @@ export function renderPriceChart(view, series, range, style, currency, interval 
   const scale = chartScale(Math.min(low, ...candles.map(price => price.low)), Math.max(high, ...candles.map(price => price.high)));
   const format = price => formatPrice(price, currency);
   renderGraph(view.querySelector('.market-chart'), chartPoints(prices, scale.y), scale, change,
-    range === '7' || range === '30' ? previous : null, style, currency, interval);
+    range === '1d' || range === '4h' || range === '7' || range === '30' ? previous : null, style, currency);
   view.querySelector('.market-summary dl').innerHTML = `<div><dt>Previous close</dt><dd>${previous ? format(previous.close) : '—'}</dd></div>
     <div><dt>Range change</dt><dd data-trend="${trend(change)}">${prices.length > 1 ? percent.format(change) : '—'}</dd></div>
     <div><dt>Lowest close</dt><dd>${format(low)}</dd></div>
     <div><dt>Highest close</dt><dd>${format(high)}</dd></div>`;
-  const tableTimes = interval === '4h' ? intervalTimes : dates;
-  view.querySelector('.market-table-date').textContent = interval === '4h' ? 'Interval start (UTC)' : 'Date';
   view.querySelector('.market-table-currency').textContent = currency === 'points' ? 'Closing level (points)' : `Closing price (${currency})`;
   view.querySelector('.market-table tbody').innerHTML = prices.slice().reverse().map(({ date, close }) => `<tr>
-    <td><time datetime="${date}">${tableTimes.format(Date.parse(date))}</time></td><td>${format(close)}</td></tr>`).join('');
+    <td><time datetime="${date}">${dates.format(Date.parse(date))}</time></td><td>${format(close)}</td></tr>`).join('');
 }

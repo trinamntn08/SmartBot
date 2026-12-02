@@ -61,9 +61,8 @@ def crypto_history(symbol, source):
     if source == "bitstamp-ticker":
         url = f"https://www.bitstamp.net/api/v2/ticker/{pair}/"
         return download_history(url, MAX_RESPONSE, "Cryptocurrency quote"), "application/json"
-    if source in {"bitstamp", "bitstamp-4h"}:
-        step = 14400 if source == "bitstamp-4h" else 86400
-        url = f"https://www.bitstamp.net/api/v2/ohlc/{pair}/?step={step}&limit=400&exclude_current_candle=true"
+    if source == "bitstamp":
+        url = f"https://www.bitstamp.net/api/v2/ohlc/{pair}/?step=86400&limit=400&exclude_current_candle=true"
         content_type, limit = "application/json", MAX_RESPONSE
     elif source == "archive" and symbol == "BTC-USD":
         url, content_type, limit = BITCOIN_CSV, "text/csv", MAX_ARCHIVE_RANGE

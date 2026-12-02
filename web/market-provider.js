@@ -5,17 +5,13 @@ export function hasCandle({ open, high, low, close }) {
     && low <= Math.min(open, close) && high >= Math.max(open, close);
 }
 
-const dailyDate = /^\d{4}-\d{2}-\d{2}$/;
-const fourHourDate = /^\d{4}-\d{2}-\d{2}T(?:00|04|08|12|16|20):00:00\.000Z$/;
-
-export function validatePrices(data, symbol, interval = '1d') {
-  const validDate = interval === '4h' ? fourHourDate : dailyDate;
+export function validatePrices(data, symbol) {
   if (!data || data.symbol !== symbol || !Array.isArray(data.prices) || !data.prices.length || data.prices.length > 400) {
     throw new Error('The market data response was incomplete.');
   }
   let previous = '';
   for (const price of data.prices) {
-    if (typeof price?.date !== 'string' || !validDate.test(price.date)
+    if (typeof price?.date !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(price.date)
       || !Number.isFinite(Date.parse(price.date)) || price.date <= previous
       || !Number.isFinite(price.close) || price.close <= 0 || price.close > 1e9) {
       throw new Error('The market data response was incomplete.');

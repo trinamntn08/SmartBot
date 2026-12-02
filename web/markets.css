@@ -242,16 +242,6 @@ main[data-page="markets"] {
 :is(.market-watchlist, .market-panel, .market-drag-ghost) [data-trend="up"] { color: var(--positive); }
 .market-price-row, .market-chart, .market-summary dd, .market-table td:last-child { font-variant-numeric: tabular-nums; }
 
-.market-chart-options {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: space-between;
-  gap: 0.25rem 0.75rem;
-  border-block-start: 1px solid var(--line);
-}
-
-.market-chart-options .market-chart-style { border-block-start: 0; }
-
 .market-chart-style {
   display: flex;
   flex-wrap: wrap;

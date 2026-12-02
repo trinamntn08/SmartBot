@@ -76,9 +76,9 @@ export const marketRepository = {
       return null;
     }
   },
-  saveChart(symbol, range, style, interval = '1d') {
+  saveChart(symbol, range, style) {
     try {
-      localStorage.setItem(chartKey, JSON.stringify({ symbol, range, style, interval }));
+      localStorage.setItem(chartKey, JSON.stringify({ symbol, range, style }));
     } catch {
       // The chart remains usable when browser storage is blocked.
     }
@@ -110,12 +110,11 @@ export const marketRepository = {
     order.splice(to, 0, symbol);
     return saveWatchlist({ ...preferences, order });
   },
-  get(symbol, interval = '1d') {
-    const key = interval === '4h' ? `${symbol}:4h` : symbol;
+  get(symbol) {
     try {
-      const saved = JSON.parse(localStorage.getItem(prefix + key));
+      const saved = JSON.parse(localStorage.getItem(prefix + symbol));
       return {
-        prices: validatePrices(saved, symbol, interval),
+        prices: validatePrices(saved, symbol),
         source: sources.has(saved.source) ? saved.source : 'alphaVantage',
         savedAt: saved.savedAt,
       };
@@ -145,11 +144,10 @@ export const marketRepository = {
       return null;
     }
   },
-  save(symbol, prices, source, interval = '1d') {
-    const key = interval === '4h' ? `${symbol}:4h` : symbol;
+  save(symbol, prices, source) {
     const record = { symbol, prices, source, savedAt: Date.now() };
     try {
-      localStorage.setItem(prefix + key, JSON.stringify(record));
+      localStorage.setItem(prefix + symbol, JSON.stringify(record));
     } catch {
       // The current chart is still available when browser storage is blocked.
     }

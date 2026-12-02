@@ -272,13 +272,6 @@ class PreviewTests(unittest.TestCase):
                     self.assertEqual(target, "https://www.bitstamp.net/api/v2/ohlc/dogeusd/"
                                      "?step=86400&limit=400&exclude_current_candle=true")
 
-                    request = Request(url + "symbol=DOGE-USD&source=bitstamp-4h", headers=headers)
-                    with urlopen(request, timeout=2) as result:
-                        self.assertEqual(json.load(result)["data"]["pair"], "DOGE/USD")
-                    self.assertEqual(upstream.call_args.args[0].full_url,
-                                     "https://www.bitstamp.net/api/v2/ohlc/dogeusd/"
-                                     "?step=14400&limit=400&exclude_current_candle=true")
-
                     response.read.return_value = b'{"last":"0.11","timestamp":"1795690674"}'
                     request = Request(url + "symbol=DOGE-USD&source=bitstamp-ticker", headers=headers)
                     with urlopen(request, timeout=2) as result:

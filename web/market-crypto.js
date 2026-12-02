@@ -24,31 +24,16 @@ export async function fetchCryptoQuote(symbol, signal) {
   return { price, time };
 }
 
-async function livePrices(symbol, signal, interval = '1d') {
-  const response = await readCrypto(symbol, interval === '4h' ? 'bitstamp-4h' : 'bitstamp', signal);
+async function livePrices(symbol, signal) {
+  const response = await readCrypto(symbol, 'bitstamp', signal);
   const { data } = await response.json();
-  if (data?.pair?.replace('/', '-') !== symbol || !Array.isArray(data.ohlc) || data.ohlc.length > 400) {
+  if (data?.pair?.replace('/', '-') !== symbol || !Array.isArray(data.ohlc)) {
     throw new Error('The cryptocurrency pair was not found.');
   }
-  const candles = data.ohlc.flatMap(({ timestamp, close, open, high, low }) => {
-    const time = new Date(Number(timestamp) * 1000);
-    if (!Number.isFinite(time.getTime()) || time.getTime() <= 0) return [];
-    return [[time.toISOString(), Number(close), Number(open), Number(high), Number(low)]];
-  });
-  if (interval === '1d') {
-    return { prices: dailyPrices(symbol, candles.map(([date, ...values]) => [date.slice(0, 10), ...values])), source: 'bitstamp' };
-  }
-
-  const step = 4 * 60 * 60 * 1000;
-  const cutoff = Math.floor(Date.now() / step) * step;
-  const prices = candles.map(([date, close, open, high, low]) => ({ date, close, open, high, low }))
-    .filter(price => Date.parse(price.date) < cutoff && hasCandle(price))
-    .sort((a, b) => a.date.localeCompare(b.date));
-  return { prices: validatePrices({ symbol, prices }, symbol, interval), source: 'bitstamp' };
-}
-
-export function cryptoFourHourHistory(symbol, signal) {
-  return livePrices(symbol, signal, '4h');
+  const candles = data.ohlc.map(({ timestamp, close, open, high, low }) => [
+    new Date(Number(timestamp) * 1000).toISOString().slice(0, 10), Number(close), Number(open), Number(high), Number(low),
+  ]);
+  return { prices: dailyPrices(symbol, candles), source: 'bitstamp' };
 }
 
 async function archivedPrices(symbol, signal) {
