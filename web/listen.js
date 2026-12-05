@@ -26,6 +26,7 @@ function readMusicService() {
   } catch {
     // The service can still be selected for this session.
   }
+  return 'audius';
 }
 
 function readSpotifyPlaylist() {
@@ -126,7 +127,6 @@ export function renderMusic(view, { spotifyPlayer, youtubePlayer, audiusPlayer }
       <label for="music-service" class="visually-hidden">Music service</label>
       <div class="music-choice-row">
         <select id="music-service" name="service" required>
-          <option value="" disabled${selected ? '' : ' selected'}>Select a service</option>
           ${Object.entries(services).map(([id, entry]) =>
             `<option value="${id}"${id === service ? ' selected' : ''}>${entry.name}</option>`).join('')}
         </select>
@@ -134,7 +134,7 @@ export function renderMusic(view, { spotifyPlayer, youtubePlayer, audiusPlayer }
       </div>
     </form>`;
     const catalog = service === 'youtube' || service === 'audius';
-    const launchLink = selected && `<a class="music-launch" href="${selected.url}" rel="noopener noreferrer">
+    const launchLink = `<a class="music-launch" href="${selected.url}" rel="noopener noreferrer">
         <span class="listen-art">${musicNote}</span>
         <span>Open ${selected.name}</span>
         ${external}
@@ -145,18 +145,11 @@ export function renderMusic(view, { spotifyPlayer, youtubePlayer, audiusPlayer }
         ${service === 'youtube' ? '<a class="music-secondary-link" href="https://music.youtube.com/">Open YouTube Music</a>' : ''}
         ${service === 'audius' ? `<a class="music-secondary-link" href="${audiusOrigin}/trending">Open Audius</a>` : ''}
       </details>`;
-    content.innerHTML = selected ? `
+    content.innerHTML = `
       ${service === 'audius' ? settings : ''}
       ${catalog ? `<section class="${service}-search" aria-label="${selected.name}"></section>` : launchLink}
       ${service === 'spotify' ? spotifyMarkup(showPlaylistForm) : ''}
-      ${service === 'audius' ? '' : settings}` : `
-      <section class="music-setup" aria-labelledby="music-setup-title">
-        <span class="listen-art">${musicNote}</span>
-        <div>
-          <h2 id="music-setup-title">Choose a music service</h2>
-          ${form}
-        </div>
-      </section>`;
+      ${service === 'audius' ? '' : settings}`;
     const searchId = service === 'audius' ? 'audius-search' : 'youtube-song-search';
     searchForm.id = searchId;
     searchToggle.setAttribute('aria-controls', searchId);

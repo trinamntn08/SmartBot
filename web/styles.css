@@ -664,15 +664,13 @@ main:is([data-page="podcasts"], [data-page="tracks"], [data-page="radio"]) { pad
 }
 
 .music-service { margin-block-start: 1.25rem; }
-.music-launch, .music-setup {
+.music-launch {
   display: flex;
   align-items: center;
   gap: 0.65rem;
   padding: 0.8rem;
   border: 1px solid var(--line);
   border-radius: var(--radius);
-}
-.music-launch {
   background: var(--accent-soft);
   color: var(--ink);
   font-size: 1rem;
@@ -683,9 +681,6 @@ main:is([data-page="podcasts"], [data-page="tracks"], [data-page="radio"]) { pad
 .music-launch:hover { border-color: var(--accent); }
 .music-launch > span:nth-child(2) { flex: 1; min-width: 0; }
 .music-launch > svg { flex: none; color: var(--accent); }
-.music-setup { flex-wrap: wrap; align-items: start; max-width: 32rem; background: var(--surface); }
-.music-setup .listen-art { background: var(--accent-soft); }
-.music-setup > div { flex: 1 1 14rem; min-width: 0; }
 .music-choice { max-width: 27rem; margin-block-start: 0.65rem; }
 .music-choice-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0.45rem; }
 .music-choice select {
@@ -704,9 +699,9 @@ main:is([data-page="podcasts"], [data-page="tracks"], [data-page="radio"]) { pad
 
 .audius-search { max-inline-size: 42rem; }
 .audius-search h2 { margin-block-end: 0.25rem; }
-.audius-search h3 { margin-block: 1rem 0.5rem; font-size: 1.05rem; }
 .audius-description, .audius-status { margin-block: 0 0.5rem; color: var(--muted); }
-.audius-tracks:empty, .audius-status:empty { display: none; }
+.audius-tracks:empty { display: none; }
+.audius-status:empty { margin: 0; }
 .audius-links { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-block: 0.5rem 0; font-size: 0.875rem; }
 .audius-links a { display: inline-flex; align-items: center; min-block-size: 44px; }
 .audius-player { max-inline-size: 40rem; margin: 0.5rem auto 0; }

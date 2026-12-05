@@ -19,7 +19,7 @@ function publicTrack(track) {
 }
 
 export async function audiusTracks(query, signal) {
-  const endpoint = query ? 'search' : 'trending';
+  const endpoint = query ? 'search' : 'recommended';
   const params = new URLSearchParams({ app_name: 'SmartBot', limit: '20' });
   if (query) params.set('query', query);
   const response = await fetch(`${api}/${endpoint}?${params}`, { signal, cache: 'no-store', credentials: 'omit' });

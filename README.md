@@ -62,9 +62,7 @@ To update the bundled prices, run `python3 scripts/build-market-snapshot.py /pat
 
 ## Listen to music
 
-Open **Workspace → Listen → Music** and save your preferred service. Use its shortcut to open the service on later visits, or choose **Change service** to update it.
-
-Choose **Audius (free, ad-free)** and select **Save** to browse trending independent music. Tap the magnifying glass to search by song or artist and select a track to play it in SmartBot. The player stays open as you browse SmartBot. Streaming requires an internet connection and works without an Audius account. [Audius](https://audius.co/) · [Audius API terms](https://audius.co/legal/api-terms)
+Open **Workspace → Listen → Music** to browse **Recommended music** from Audius. Tap a track to play it in SmartBot or tap the magnifying glass to search by song or artist. The player stays open as you browse SmartBot. Streaming is free and ad-free, requires an internet connection, and works without an Audius account. **Change service** saves another provider for later visits. [Audius](https://audius.co/) · [Audius API terms](https://audius.co/legal/api-terms)
 
 **Open Spotify** launches Spotify directly. To keep one playlist in SmartBot, expand **Add a Spotify playlist** and paste a playlist link from Spotify's web player. Select **Saved Spotify playlist** to open the player. It stays active when you switch SmartBot screens and shrinks outside Music. Close the player to stop it, or use **Change playlist** to replace or remove the playlist. Playback requires internet, and Spotify may offer previews based on your session and device.
 

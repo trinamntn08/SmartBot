@@ -18,7 +18,7 @@ Last updated December 5, 2026.
 
 - **Listen → Radio** streams franceinfo, France Inter, and France Culture directly from Radio France. Use **Add a station** for a direct HTTPS audio link, the trash icon to remove any station, and **Restore default stations** to bring presets back. Playback continues across SmartBot screens until you select the square stop icon or start other audio. The station list stays available offline. [Live radio](plans/podcast-listening.md#live-radio)
 
-- **Listen → Music** offers **Audius (free, ad-free)** for on-demand streaming of independent music. Save it as your music service to browse trending tracks and search by song or artist without an account. Playback continues between SmartBot screens and stops when you start another source. [Listen to music](../README.md#listen-to-music)
+- **Listen → Music** opens to **Recommended music** from Audius when no music service is saved. Tap a track to stream it free and ad-free, or search for a song or artist without an account. Existing service choices are remembered. Playback continues between SmartBot screens and stops when you start another source. [Listen to music](../README.md#listen-to-music)
 
 - The Four Leaves mark appears in the SmartBot header and follows the active light or dark theme. The browser tab and iOS Home Screen shortcut use the same mark, and Android uses it for adaptive and themed launcher icons.
 - Press and hold a **Workspace** card, then drag it with the same touch to swap it. Drag any card immediately while swap mode is active. A translucent preview follows your finger or cursor, and both cards slide into place on release. With reduced motion enabled, the cards settle instantly. Tap outside the cards to finish editing. Use the small minus button to hide a card. **Settings → Workspace sections** restores hidden cards and opens the keyboard reorder controls. The order and visibility are saved on this device.
@@ -185,6 +185,8 @@ Four text import tests covered encoding, line breaks, Unicode section boundaries
 All 52 web and 20 Python tests passed. A live Audius check returned 20 trending tracks, 20 search results, and a byte range from a full MP3 stream without credentials.
 
 Chrome verified a full-length stream at 320 CSS pixels, song and artist search, keyboard focus, playback across navigation, the change to radio and Spotify, service preference after reload, and recovery from offline mode. The player and catalog were also inspected in dark mode at desktop width. Android debug Java compilation passed with JDK 21. Playback on an Android device remains unverified.
+
+The recommendation screen opens without service setup and uses the public Audius recommendations feed. All 52 web and 20 Python tests passed. The live feed returned 20 playable recommendations and 20 search results, and a sample track returned a byte range of MP3 audio. Published browser and Android APK verification are pending.
 
 ## Listen search verification
 

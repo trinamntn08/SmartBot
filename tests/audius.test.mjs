@@ -38,8 +38,8 @@ test('Audius serves only public, free streams and sends searches without credent
   assert.equal(new URL(url).searchParams.get('query'), 'House & Soul');
   assert.deepEqual(options, { signal, cache: 'no-store', credentials: 'omit' });
 
-  await audiusTracks('', signal);
-  assert.equal(new URL(fetch.mock.calls[1].arguments[0]).pathname, '/v1/tracks/trending');
+  assert.equal((await audiusTracks('', signal)).length, 1);
+  assert.equal(new URL(fetch.mock.calls[1].arguments[0]).pathname, '/v1/tracks/recommended');
   fetch.mock.mockImplementation(async () => new Response(null, { status: 429 }));
   await assert.rejects(audiusTracks('', signal), /unavailable/);
 });

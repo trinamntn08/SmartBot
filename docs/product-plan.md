@@ -25,7 +25,7 @@ The app opens on **Workspace**, with cards for Books, News, Languages, Listen, M
 | Activities | Enable or pause activities, change defaults for future plans, choose a vocabulary deck, maintain your current book, and manage your news sources. |
 | Activity details | See the chosen headlines, book progress, or vocabulary session. Provide a clear completion action and preserve saved progress when you leave. |
 | Reader | Import a book, open it where you stopped, and ask about a passage when you choose to share it. |
-| Music | Browse and search free, ad-free Audius tracks or regional YouTube music charts. Play selected tracks in SmartBot, open your preferred service, or play a saved Spotify playlist. |
+| Music | Play recommended tracks from Audius when no music service is saved. Search the free, ad-free Audius catalog, browse regional YouTube music charts, or use your saved service or Spotify playlist. |
 | Podcasts | Resume an episode or play the latest from a followed show. Open Find podcasts to search or add an RSS feed. |
 | Radio | Tune into a live station, keep listening while using SmartBot, or save a station from its HTTPS audio stream. |
 | Markets | Search and save U.S. stocks and ETFs, Vietnamese stocks and VN-Index, selected Euronext stocks and indices, and USD crypto pairs. Scan prices and daily changes, then select a row for its closing-price line or candlesticks. Downloaded prices, range, and chart type are available offline. |

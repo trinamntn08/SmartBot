@@ -12,9 +12,8 @@ export function renderAudius(section, player, searchToggle) {
   let tracks = [];
   let query = '';
   section.innerHTML = `
-    <h2>Audius</h2>
-    <p class="audius-description">Free, ad-free streaming from independent artists.</p>
-    <h3 data-audius-heading>Trending tracks</h3>
+    <h2 data-audius-heading>Recommended music</h2>
+    <p class="audius-description">Free, ad-free tracks from Audius.</p>
     <p class="audius-status" role="status"></p>
     <button type="button" class="quiet" data-audius-retry hidden>Retry</button>
     <ul class="audius-tracks" role="list"></ul>
@@ -23,6 +22,7 @@ export function renderAudius(section, player, searchToggle) {
       <a href="https://audius.co/documents/PrivacyPolicy.pdf" rel="noopener noreferrer">Audius privacy policy</a>
     </p>`;
   const heading = section.querySelector('[data-audius-heading]');
+  const description = section.querySelector('.audius-description');
   const status = section.querySelector('[role="status"]');
   const retry = section.querySelector('[data-audius-retry]');
   const list = section.querySelector('ul');
@@ -34,7 +34,8 @@ export function renderAudius(section, player, searchToggle) {
     query = nextQuery;
     request?.abort();
     const pending = request = new AbortController();
-    heading.textContent = query ? 'Search results' : 'Trending tracks';
+    heading.textContent = query ? 'Search results' : 'Recommended music';
+    description.hidden = Boolean(query);
     tracks = [];
     list.replaceChildren();
     retry.hidden = true;
@@ -49,7 +50,7 @@ export function renderAudius(section, player, searchToggle) {
           ${playIcon}<span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(artist)}</small></span>
         </button>
       </li>`).join('');
-      status.textContent = tracks.length ? '' : query ? 'No free tracks found. Try another search.' : 'No trending tracks available.';
+      status.textContent = tracks.length ? '' : query ? 'No free tracks found. Try another search.' : 'No recommendations available.';
     } catch {
       if (pending.signal.aborted) return;
       status.textContent = navigator.onLine ? 'Could not load Audius tracks.' : 'Connect to the internet to listen to Audius.';
