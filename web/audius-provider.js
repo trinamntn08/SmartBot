@@ -23,7 +23,8 @@ export async function audiusTracks(query, signal) {
   const endpoint = query ? 'search' : 'recommended';
   const params = new URLSearchParams({ app_name: 'SmartBot', limit: '20' });
   if (query) params.set('query', query);
-  const response = await fetch(`${api}/${endpoint}?${params}`, { signal, cache: 'no-store', credentials: 'omit' });
+  const catalog = globalThis.location?.origin === 'https://appassets.androidplatform.net' ? './api/audius' : api;
+  const response = await fetch(`${catalog}/${endpoint}?${params}`, { signal, cache: 'no-store', credentials: 'omit' });
   if (!response.ok) throw new Error('Audius catalog unavailable.');
   const { data } = await response.json();
   if (!Array.isArray(data)) throw new Error('Invalid Audius catalog.');

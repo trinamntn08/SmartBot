@@ -38,6 +38,8 @@ final class AppAssetRouter {
         if (youtubePath.equals(uri.getPath())) return youtubeSearch.read("", request);
         if ((youtubePath + "/search").equals(uri.getPath())) return youtubeSearch.read("search", request);
         if ((youtubePath + "/chart").equals(uri.getPath())) return youtubeSearch.read("chart", request);
+        if ((ASSET_PATH + "api/audius/recommended").equals(uri.getPath())) return AudiusCatalog.read(request, false);
+        if ((ASSET_PATH + "api/audius/search").equals(uri.getPath())) return AudiusCatalog.read(request, true);
         if ((ASSET_PATH + "api/markets/archive").equals(uri.getPath())) return MarketFeed.read(request);
         if ((ASSET_PATH + "api/markets/crypto").equals(uri.getPath())) return MarketFeed.crypto(request);
         if ((ASSET_PATH + "api/markets/vietnam").equals(uri.getPath())) return MarketFeed.vietnam(request);

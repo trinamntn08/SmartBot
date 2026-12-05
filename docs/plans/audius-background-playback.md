@@ -18,4 +18,6 @@ Run the web and Python suites, Android Java compilation and lint, and the publis
 
 The Android bridge and Media3 foreground service accept public Audius track IDs and provide track state to the in-app controls. The service keeps music out of podcast progress and activity records. The browser continues to use HTML audio.
 
-All 52 web and 20 Python tests passed, and Android debug Java compilation passed with JDK 21. Local Android lint stopped at a missing AWT library. Published browser, emulator, and Drive checks are pending.
+All 52 web and 20 Python tests passed. Android debug Java compilation and lint passed with JDK 21. Lint reported zero errors and eight warnings. Chrome verified full-length playback, search, source switching, reload, and offline recovery.
+
+The Android emulator showed that the WebView blocks direct Audius catalog requests under the app's external-resource policy. The Android asset router now serves the recommendations and search routes through a provider restricted to the public Audius API. All 53 web tests and Android lint passed with the routing change. Playback and Drive checks are pending.

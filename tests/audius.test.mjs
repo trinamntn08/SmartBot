@@ -44,3 +44,20 @@ test('Audius serves only public, free streams and sends searches without credent
   fetch.mock.mockImplementation(async () => new Response(null, { status: 429 }));
   await assert.rejects(audiusTracks('', signal), /unavailable/);
 });
+
+test('Audius search uses the app asset router on Android', async context => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, 'location');
+  Object.defineProperty(globalThis, 'location', {
+    configurable: true, value: new URL('https://appassets.androidplatform.net/assets/index.html'),
+  });
+  context.after(() => {
+    if (original) Object.defineProperty(globalThis, 'location', original);
+    else delete globalThis.location;
+  });
+  const fetch = context.mock.method(globalThis, 'fetch', async () => Response.json({ data: [] }));
+  await audiusTracks('House & Soul');
+  const url = new URL(fetch.mock.calls[0].arguments[0], location.href);
+  assert.equal(url.origin, location.origin);
+  assert.equal(url.pathname, '/assets/api/audius/search');
+  assert.equal(url.searchParams.get('query'), 'House & Soul');
+});
