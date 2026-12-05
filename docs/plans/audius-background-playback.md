@@ -20,4 +20,8 @@ The Android bridge and Media3 foreground service accept public Audius track IDs 
 
 All 52 web and 20 Python tests passed. Android debug Java compilation and lint passed with JDK 21. Lint reported zero errors and eight warnings. Chrome verified full-length playback, search, source switching, reload, and offline recovery.
 
-The Android emulator showed that the WebView blocks direct Audius catalog requests under the app's external-resource policy. The Android asset router now serves the recommendations and search routes through a provider restricted to the public Audius API. All 53 web tests and Android lint passed with the routing change. Playback and Drive checks are pending.
+The Android emulator showed that the WebView blocks direct Audius catalog requests under the app's external-resource policy. The Android asset router now serves the recommendations and search routes through a provider restricted to the public Audius API. All 53 web tests and Android lint passed with the routing change.
+
+An API 35 Android emulator played a live recommended track. Media position advanced while Android Settings was foregrounded and while the device was asleep. Android media actions paused and resumed playback. In-app resume, stop, seek, search, and the handoff to Radio passed. Audius playback left native podcast history empty. A physical phone check remains open.
+
+GitHub Actions built the signed `smartbot_v0.261205.152058032.apk` from `fd346e2` and verified that the file uploaded to the SmartBot Drive folder matched the build by SHA-256. [Build and upload run](https://github.com/trinamntn08/SmartBot/actions/runs/47535670314)
