@@ -1,5 +1,6 @@
 import { audiusTracks } from './audius-provider.js';
 import { escapeHtml } from './html.js';
+import { hasNativePodcastPlayer, nativePodcast, observeNativeAudiusPlayback } from './podcast-native.js';
 
 const playIcon = '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
 
@@ -109,19 +110,157 @@ export function renderAudius(section, player, searchToggle) {
   };
 }
 
+function playbackTime(seconds = 0) {
+  const total = Math.floor(seconds);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
+}
+
+function nativeAudiusControls(panel, showTrack) {
+  const controls = panel.querySelector('.audius-native-controls');
+  const toggle = controls.querySelector('button');
+  const seek = controls.querySelector('input');
+  const time = controls.querySelector('[data-audius-time]');
+  const status = panel.querySelector('[role="status"]');
+  const request = (action, data) => nativePodcast(action, { ...data, source: 'audius' });
+  let state;
+  let timer;
+  let seeking = false;
+  let synced = false;
+  let version = 0;
+  let commands = 0;
+  let reading = false;
+
+  function updateTimer() {
+    if (!document.hidden && state?.playing) timer ??= setInterval(sync, 1000);
+    else {
+      clearInterval(timer);
+      timer = undefined;
+    }
+  }
+
+  function render(next) {
+    state = next;
+    panel.hidden = !state?.track;
+    updateTimer();
+    if (panel.hidden) return;
+    showTrack(state.track);
+    const action = state.playing ? 'Pause' : state.error ? 'Retry' : 'Play';
+    const label = `${action} track`;
+    if (toggle.title !== label) {
+      toggle.dataset.playback = state.playing ? 'pause' : 'play';
+      toggle.setAttribute('aria-label', label);
+      toggle.title = label;
+    }
+    seek.disabled = !state.seekable || !state.duration;
+    seek.max = state.duration || 0;
+    if (!seeking) seek.value = state.position ?? 0;
+    const elapsed = playbackTime(Number(seek.value));
+    time.textContent = elapsed;
+    seek.setAttribute('aria-valuetext', state.duration ? `${elapsed} of ${playbackTime(state.duration)}` : elapsed);
+    const message = state.error || (state.buffering ? 'Buffering…' : '');
+    if (status.textContent !== message) status.textContent = message;
+  }
+
+  async function sync() {
+    if (reading || commands || document.hidden) return;
+    reading = true;
+    const revision = version;
+    try {
+      const current = await request('state');
+      if (revision !== version || commands) return;
+      synced = true;
+      render(current);
+    } catch {
+      // The next player event or foreground sync can restore the controls.
+    } finally {
+      reading = false;
+    }
+  }
+
+  async function control(action, data) {
+    const revision = ++version;
+    commands++;
+    if (action === 'play') render({ track: data.track, playing: true, buffering: true });
+    if (action === 'stop') render(null);
+    try {
+      const current = await request(action, data);
+      if (revision === version) {
+        synced = true;
+        render(current);
+      }
+    } catch (error) {
+      if (revision === version && state?.track) {
+        const message = navigator.onLine ? error.message : 'Connect to the internet to play this track.';
+        render({ ...state, requestFailed: true, playing: false, error: message });
+      }
+    } finally {
+      commands--;
+    }
+  }
+
+  controls.hidden = false;
+  toggle.addEventListener('click', () => {
+    if (!state?.track) return;
+    if (state.requestFailed) void control('play', { track: state.track });
+    else void control(state.playing ? 'pause' : 'resume');
+  });
+  seek.addEventListener('input', () => {
+    seeking = true;
+    render(state);
+  });
+  seek.addEventListener('change', () => {
+    seeking = false;
+    void control('seek', { position: Number(seek.value) });
+  });
+  seek.addEventListener('blur', () => {
+    seeking = false;
+    render(state);
+  });
+  observeNativeAudiusPlayback(current => {
+    if (commands) return;
+    version++;
+    synced = true;
+    render(current);
+  });
+  document.addEventListener('visibilitychange', () => {
+    updateTimer();
+    void sync();
+  });
+  void sync();
+  return {
+    play(track) { void control('play', { track }); },
+    close() {
+      if (state?.track || commands || !synced) void control('stop');
+    },
+  };
+}
+
 export function createAudiusPlayer(panel, view, beforePlayback) {
   const audio = panel.querySelector('audio');
   const title = panel.querySelector('a');
   const status = panel.querySelector('[role="status"]');
-  const dismiss = panel.querySelector('button');
+  const dismiss = panel.querySelector('.embedded-player-toolbar button');
   let sourceButton;
   let selection = 0;
   if (location.origin !== 'https://appassets.androidplatform.net') title.target = '_blank';
 
+  function showTrack(track) {
+    const label = `${track.title} · ${track.artist}`;
+    if (title.textContent !== label) title.textContent = label;
+    if (title.href !== track.page) title.href = track.page;
+  }
+
+  const native = hasNativePodcastPlayer ? nativeAudiusControls(panel, showTrack) : null;
+  audio.hidden = Boolean(native);
+
   function close() {
-    if (panel.hidden) return;
     selection += 1;
     sourceButton = undefined;
+    if (native) {
+      native.close();
+      return;
+    }
+    if (panel.hidden) return;
     panel.hidden = true;
     audio.pause();
     audio.removeAttribute('src');
@@ -144,8 +283,12 @@ export function createAudiusPlayer(panel, view, beforePlayback) {
       const current = ++selection;
       beforePlayback();
       sourceButton = button;
-      title.textContent = `${track.title} · ${track.artist}`;
-      title.href = track.page;
+      if (native) {
+        native.play(track);
+        panel.focus();
+        return;
+      }
+      showTrack(track);
       status.textContent = 'Loading track…';
       panel.hidden = false;
       audio.src = track.stream;

@@ -139,8 +139,9 @@ public final class MainActivity extends Activity {
         container.addView(webView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
         setContentView(container);
-        if (savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
-            webView.loadUrl(PodcastPlaybackService.OPEN_MUSIC.equals(getIntent().getAction()) ? APP_URL + "#music" : APP_URL);
+        String playbackRoute = playbackRoute(getIntent());
+        if (playbackRoute != null || savedInstanceState == null || webView.restoreState(savedInstanceState) == null) {
+            webView.loadUrl(APP_URL + (playbackRoute == null ? "" : playbackRoute));
         }
     }
 
@@ -173,7 +174,14 @@ public final class MainActivity extends Activity {
     @Override
     protected void onNewIntent(Intent intent) {
         super.onNewIntent(intent);
-        if (PodcastPlaybackService.OPEN_MUSIC.equals(intent.getAction())) webView.loadUrl(APP_URL + "#music");
+        String route = playbackRoute(intent);
+        if (route != null) webView.loadUrl(APP_URL + route);
+    }
+
+    private static String playbackRoute(Intent intent) {
+        if (PodcastPlaybackService.OPEN_TRACKS.equals(intent.getAction())) return "#tracks";
+        if (PodcastPlaybackService.OPEN_MUSIC.equals(intent.getAction())) return "#music";
+        return null;
     }
 
     @SuppressWarnings("deprecation")

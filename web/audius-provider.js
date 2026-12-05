@@ -4,13 +4,14 @@ export const audiusOrigin = 'https://audius.co';
 function publicTrack(track) {
   if (track?.is_streamable !== true || track.access?.stream !== true ||
       track.is_unlisted || track.is_stream_gated || track.stream_conditions ||
-      typeof track.id !== 'string' || !/^[a-zA-Z0-9]+$/.test(track.id) ||
+      typeof track.id !== 'string' || !/^[a-zA-Z0-9]{1,32}$/.test(track.id) ||
       typeof track.title !== 'string' || !track.title.trim() ||
       typeof track.user?.name !== 'string' || !track.user.name.trim() ||
       typeof track.permalink !== 'string' || !/^\/[^/\\?#]+\/[^/\\?#]+$/.test(track.permalink)) return;
   const url = new URL(track.permalink, audiusOrigin);
   if (url.origin !== audiusOrigin || !/^\/[^/]+\/[^/]+$/.test(url.pathname)) return;
   return {
+    id: track.id,
     title: track.title,
     artist: track.user.name,
     page: url.href,

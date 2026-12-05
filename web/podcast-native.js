@@ -2,6 +2,7 @@ const bridge = globalThis.SmartBotPodcasts;
 export const hasNativePodcastPlayer = Boolean(bridge);
 let sequence = 0;
 let playbackListener;
+let audiusListener;
 const pending = new Map();
 
 if (bridge) {
@@ -9,6 +10,7 @@ if (bridge) {
     const { requestId, value, error } = JSON.parse(event.data);
     if (requestId === 0) {
       playbackListener?.(value);
+      audiusListener?.(value?.audius ?? null);
       return;
     }
     const request = pending.get(requestId);
@@ -22,6 +24,10 @@ if (bridge) {
 
 export function observeNativePlayback(listener) {
   playbackListener = listener;
+}
+
+export function observeNativeAudiusPlayback(listener) {
+  audiusListener = listener;
 }
 
 export function nativePodcast(action, data = {}) {

@@ -12,6 +12,7 @@ import androidx.annotation.OptIn;
 import androidx.media3.common.AudioAttributes;
 import androidx.media3.common.C;
 import androidx.media3.common.MediaItem;
+import androidx.media3.common.MediaMetadata;
 import androidx.media3.common.PlaybackParameters;
 import androidx.media3.common.Player;
 import androidx.media3.common.util.UnstableApi;
@@ -26,6 +27,7 @@ import org.json.JSONObject;
 public final class PodcastPlaybackService extends MediaSessionService {
     private static final long CHECKPOINT_INTERVAL_MS = 5_000;
     static final String OPEN_MUSIC = "io.github.trinamntn08.smartbot.OPEN_MUSIC";
+    static final String OPEN_TRACKS = "io.github.trinamntn08.smartbot.OPEN_TRACKS";
     private static final String LAST = "last";
     private static final String RATE = "playback-rate";
     private static boolean running;
@@ -35,42 +37,54 @@ public final class PodcastPlaybackService extends MediaSessionService {
         @Override
         public void run() {
             saveCurrent();
-            if (player.isPlaying()) handler.postDelayed(this, CHECKPOINT_INTERVAL_MS);
+            if (player.isPlaying() && !musicPlayback) handler.postDelayed(this, CHECKPOINT_INTERVAL_MS);
         }
     };
     private ExoPlayer player;
     private MediaSession session;
     private PodcastActivityLog activityLog;
+    private boolean musicPlayback;
+
+    private static AudioAttributes audioAttributes(boolean music) {
+        return new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
+                .setContentType(music ? C.AUDIO_CONTENT_TYPE_MUSIC : C.AUDIO_CONTENT_TYPE_SPEECH).build();
+    }
+
+    static boolean isAudius(MediaItem item) {
+        return item != null && item.mediaId.startsWith("audius:")
+                && Integer.valueOf(MediaMetadata.MEDIA_TYPE_MUSIC).equals(item.mediaMetadata.mediaType);
+    }
 
     @Override
     public void onCreate() {
         super.onCreate();
         activityLog = new PodcastActivityLog(this);
-        AudioAttributes attributes = new AudioAttributes.Builder().setUsage(C.USAGE_MEDIA)
-                .setContentType(C.AUDIO_CONTENT_TYPE_SPEECH).build();
-        player = new ExoPlayer.Builder(this).setAudioAttributes(attributes, true)
+        player = new ExoPlayer.Builder(this).setAudioAttributes(audioAttributes(false), true)
                 .setHandleAudioBecomingNoisy(true).setSeekBackIncrementMs(10_000).setSeekForwardIncrementMs(10_000)
                 .setWakeMode(C.WAKE_MODE_NETWORK).build();
         player.setPlaybackSpeed(preferences(this).getFloat(RATE, 1));
         player.addListener(new Player.Listener() {
             @Override
             public void onPlaybackParametersChanged(PlaybackParameters parameters) {
-                preferences(PodcastPlaybackService.this).edit().putFloat(RATE, parameters.speed).apply();
+                if (!musicPlayback) {
+                    preferences(PodcastPlaybackService.this).edit().putFloat(RATE, parameters.speed).apply();
+                }
             }
 
             @Override
             public void onIsPlayingChanged(boolean playing) {
                 handler.removeCallbacks(checkpoint);
                 saveCurrent();
-                if (playing) handler.postDelayed(checkpoint, CHECKPOINT_INTERVAL_MS);
+                if (playing && !musicPlayback) handler.postDelayed(checkpoint, CHECKPOINT_INTERVAL_MS);
             }
 
             @Override
             public void onPositionDiscontinuity(Player.PositionInfo before, Player.PositionInfo after, int reason) {
-                if (before.mediaItem != null && after.mediaItem != null
+                if (before.mediaItem != null && !isAudius(before.mediaItem) && after.mediaItem != null
                         && !before.mediaItem.mediaId.equals(after.mediaItem.mediaId)) {
                     JSONObject previous = saved(PodcastPlaybackService.this, "episode:" + before.mediaItem.mediaId);
-                    save(before.mediaItem, before.positionMs, previous != null && previous.optBoolean("ended"), false);
+                    save(before.mediaItem, before.positionMs, previous != null && previous.optBoolean("ended"),
+                            isAudius(after.mediaItem));
                 }
                 if (reason == Player.DISCONTINUITY_REASON_SEEK) saveCurrent();
             }
@@ -82,14 +96,25 @@ public final class PodcastPlaybackService extends MediaSessionService {
 
             @Override
             public void onMediaItemTransition(MediaItem item, int reason) {
+                if (item != null && musicPlayback != isAudius(item)) {
+                    handler.removeCallbacks(checkpoint);
+                    musicPlayback = isAudius(item);
+                    player.setAudioAttributes(audioAttributes(musicPlayback), true);
+                    player.setPlaybackSpeed(musicPlayback ? 1 : preferences(PodcastPlaybackService.this).getFloat(RATE, 1));
+                    session.setSessionActivity(sessionActivity(musicPlayback));
+                    if (!musicPlayback && player.isPlaying()) handler.postDelayed(checkpoint, CHECKPOINT_INTERVAL_MS);
+                }
                 saveCurrent();
             }
         });
-        Intent open = new Intent(this, MainActivity.class).setAction(OPEN_MUSIC)
-                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        session = new MediaSession.Builder(this, player).setSessionActivity(PendingIntent.getActivity(
-                this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build();
+        session = new MediaSession.Builder(this, player).setSessionActivity(sessionActivity(false)).build();
         running = true;
+    }
+
+    private PendingIntent sessionActivity(boolean music) {
+        Intent open = new Intent(this, MainActivity.class).setAction(music ? OPEN_TRACKS : OPEN_MUSIC)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        return PendingIntent.getActivity(this, 0, open, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
     }
 
     @Override
@@ -99,6 +124,7 @@ public final class PodcastPlaybackService extends MediaSessionService {
 
     private void saveCurrent() {
         MediaItem item = player.getCurrentMediaItem();
+        if (isAudius(item)) item = null;
         activityLog.checkpoint(player.isPlaying() ? item : null);
         if (item != null) save(item, player.getCurrentPosition(), player.getPlaybackState() == Player.STATE_ENDED, true);
     }

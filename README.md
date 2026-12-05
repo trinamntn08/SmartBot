@@ -64,6 +64,8 @@ To update the bundled prices, run `python3 scripts/build-market-snapshot.py /pat
 
 Open **Workspace → Listen → Music** to browse **Recommended music** from Audius. Tap a track to play it in SmartBot or tap the magnifying glass to search by song or artist. The player stays open as you browse SmartBot. Streaming is free and ad-free, requires an internet connection, and works without an Audius account. **Change service** saves another provider for later visits. [Audius](https://audius.co/) · [Audius API terms](https://audius.co/legal/api-terms)
 
+On Android, Audius keeps playing when you lock the screen or switch apps. Use Android’s media controls to pause, resume, or return to Music. In SmartBot, close the player to stop playback.
+
 **Open Spotify** launches Spotify directly. To keep one playlist in SmartBot, expand **Add a Spotify playlist** and paste a playlist link from Spotify's web player. Select **Saved Spotify playlist** to open the player. It stays active when you switch SmartBot screens and shrinks outside Music. Close the player to stop it, or use **Change playlist** to replace or remove the playlist. Playback requires internet, and Spotify may offer previews based on your session and device.
 
 Choose **YouTube Music**, then **Enable YouTube search**, to browse popular music videos in France, Vietnam, and the United States. Select a video from a row to play it in SmartBot, or tap the magnifying glass beside the Listen tabs to search by song or artist. The charts use the saved API key and have no account sign-in. Google gives each project 100 searches per day by default. [YouTube API quota](https://developers.google.com/youtube/data/determine_quota_cost)

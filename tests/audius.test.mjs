@@ -27,6 +27,7 @@ test('Audius serves only public, free streams and sends searches without credent
   const fetch = context.mock.method(globalThis, 'fetch', async () => Response.json({ data: items }));
   const signal = new AbortController().signal;
   assert.deepEqual(await audiusTracks('House & Soul', signal), [{
+    id: 'mRqz49r',
     title: 'A track',
     artist: 'An artist',
     page: 'https://audius.co/artist/track',

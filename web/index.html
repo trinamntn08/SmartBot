@@ -109,6 +109,16 @@
         </button>
       </div>
       <audio controls controlslist="nodownload" preload="none" aria-label="Audius track"></audio>
+      <div class="audius-native-controls" hidden>
+        <button type="button" class="listen-tool" data-audius-toggle aria-label="Play track" title="Play track" data-playback="play">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+            <path class="audius-play-icon" d="M8 5v14l11-7z"/>
+            <path class="audius-pause-icon" d="M7 5h4v14H7zm6 0h4v14h-4z"/>
+          </svg>
+        </button>
+        <input type="range" min="0" max="0" value="0" step="any" aria-label="Track position" disabled>
+        <span data-audius-time aria-hidden="true"></span>
+      </div>
       <p class="audius-status" role="status"></p>
     </section>
     <section id="podcast-player" class="card podcast-player" aria-label="Podcast player" hidden>

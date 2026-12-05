@@ -25,7 +25,7 @@ The app opens on **Workspace**, with cards for Books, News, Languages, Listen, M
 | Activities | Enable or pause activities, change defaults for future plans, choose a vocabulary deck, maintain your current book, and manage your news sources. |
 | Activity details | See the chosen headlines, book progress, or vocabulary session. Provide a clear completion action and preserve saved progress when you leave. |
 | Reader | Import a book, open it where you stopped, and ask about a passage when you choose to share it. |
-| Music | Play recommended tracks from Audius when no music service is saved. Search the free, ad-free Audius catalog, browse regional YouTube music charts, or use your saved service or Spotify playlist. |
+| Music | Play recommended tracks from Audius when no music service is saved. Audius keeps playing in the background on Android. Search the free, ad-free Audius catalog, browse regional YouTube music charts, or use your saved service or Spotify playlist. |
 | Podcasts | Resume an episode or play the latest from a followed show. Open Find podcasts to search or add an RSS feed. |
 | Radio | Tune into a live station, keep listening while using SmartBot, or save a station from its HTTPS audio stream. |
 | Markets | Search and save U.S. stocks and ETFs, Vietnamese stocks and VN-Index, selected Euronext stocks and indices, and USD crypto pairs. Scan prices and daily changes, then select a row for its closing-price line or candlesticks. Downloaded prices, range, and chart type are available offline. |
@@ -150,7 +150,7 @@ flowchart LR
 | [`planner.js`](../web/planner.js), [`activity.js`](../web/activity.js), `*-repository.js` | Daily plan and activity rules, persisted records, and transaction boundaries. Planner rules can run without the DOM. |
 | [`scripts/preview.py`](../scripts/preview.py), sibling API modules, and [`market_response.py`](../scripts/market_response.py) | Loopback serving and HTTP dispatch. Feature API code handles provider calls, and the Markets response module maps request parameters and results at the preview boundary. |
 | [`podcast-service/handlers.mjs`](../podcast-service/handlers.mjs) | HTTP handlers shared by the local Node server and hosted functions. The catalog and YouTube modules handle their respective provider formats. |
-| Android [`MainActivity`](../android/app/src/main/java/io/github/trinamntn08/smartbot/MainActivity.java) and [`AppAssetRouter`](../android/app/src/main/java/io/github/trinamntn08/smartbot/AppAssetRouter.java) | The activity owns navigation, the WebView lifecycle, file picking and bridge registration. Both interceptors delegate asset and provider requests to the router. The podcast playback service and book OCR bridge own their native operations. |
+| Android [`MainActivity`](../android/app/src/main/java/io/github/trinamntn08/smartbot/MainActivity.java) and [`AppAssetRouter`](../android/app/src/main/java/io/github/trinamntn08/smartbot/AppAssetRouter.java) | The activity owns navigation, the WebView lifecycle, file picking and bridge registration. Both interceptors delegate asset and provider requests to the router. Audius and Podcasts share the native media playback service. The book OCR bridge owns native text recognition. |
 
 Feature renderers read and write through their repositories and request external data through their provider adapters. The shell can mount a screen and call the cleanup function it returns. Players are owned by the shell so normal screen transitions can keep listening active.
 

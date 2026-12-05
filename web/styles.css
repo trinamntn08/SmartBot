@@ -708,6 +708,22 @@ main:is([data-page="podcasts"], [data-page="tracks"], [data-page="radio"]) { pad
 .audius-player .embedded-player-toolbar a { min-inline-size: 0; overflow-wrap: anywhere; }
 .audius-player audio { display: block; inline-size: 100%; }
 .audius-player .audius-status { margin-block-start: 0.35rem; }
+.audius-native-controls {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem;
+  padding-inline: 0.25rem 0.65rem;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+.audius-native-controls button { justify-content: center; min-inline-size: 44px; padding: 0; }
+.audius-native-controls button:hover { background: var(--accent-soft); }
+.audius-native-controls input { inline-size: 100%; min-inline-size: 0; min-block-size: 44px; margin: 0; accent-color: var(--accent); }
+.audius-native-controls span { color: var(--muted); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+[data-audius-toggle][data-playback="play"] .audius-pause-icon,
+[data-audius-toggle][data-playback="pause"] .audius-play-icon { display: none; }
 
 .spotify-player, .youtube-player {
   position: relative;
