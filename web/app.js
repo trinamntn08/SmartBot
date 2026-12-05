@@ -12,6 +12,7 @@ import { listeningPage } from './listen-header.js';
 import { renderMusic } from './listen.js';
 import { createSpotifyPlayer } from './spotify-player.js';
 import { createYouTubePlayer } from './youtube-player.js';
+import { createAudiusPlayer } from './audius.js';
 import { createRadioPlayer } from './radio-player.js';
 import { renderRadio } from './radio.js';
 import { trackForegroundActivity } from './activity.js';
@@ -34,6 +35,7 @@ let repository;
 let podcastPlayer;
 let spotifyPlayer;
 let youtubePlayer;
+let audiusPlayer;
 let radioPlayer;
 let routine;
 let displayedDate;
@@ -204,7 +206,7 @@ function render(focusHeading = false) {
     return;
   }
   if (page === 'tracks') {
-    disposeView = renderMusic(view, spotifyPlayer, youtubePlayer, () => {
+    disposeView = renderMusic(view, { spotifyPlayer, youtubePlayer, audiusPlayer }, () => {
       podcastPlayer.pause();
       radioPlayer.close();
     }, focusHeading);
@@ -388,11 +390,13 @@ try {
   repository = await openRepository();
   spotifyPlayer = createSpotifyPlayer(document.querySelector('#spotify-player'), view, () => {
     youtubePlayer.close();
+    audiusPlayer.close();
     podcastPlayer.pause();
     radioPlayer.close();
   });
   youtubePlayer = createYouTubePlayer(document.querySelector('#youtube-player'), view, () => {
     spotifyPlayer.close();
+    audiusPlayer.close();
     podcastPlayer.pause();
     radioPlayer.close();
   });
@@ -400,12 +404,20 @@ try {
     recordAutomatically, () => {
       spotifyPlayer.close();
       youtubePlayer.close();
+      audiusPlayer.close();
       radioPlayer.close();
     }, nativePlaybackChanged);
   radioPlayer = createRadioPlayer(document.querySelector('#radio-player'), view, () => {
     podcastPlayer.pause();
     spotifyPlayer.close();
     youtubePlayer.close();
+    audiusPlayer.close();
+  });
+  audiusPlayer = createAudiusPlayer(document.querySelector('#audius-player'), view, () => {
+    spotifyPlayer.close();
+    youtubePlayer.close();
+    podcastPlayer.pause();
+    radioPlayer.close();
   });
   if (!location.hash && marketRepository.wasOpen()) {
     history.replaceState(null, '', '#markets');

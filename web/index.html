@@ -99,6 +99,18 @@
       <p class="youtube-search-status" role="status"></p>
       <a data-youtube-watch rel="noopener" hidden>Watch on YouTube</a>
     </section>
+    <section id="audius-player" class="audius-player" aria-label="Audius player" tabindex="-1" hidden>
+      <div class="embedded-player-toolbar">
+        <a rel="noopener noreferrer"></a>
+        <button type="button" class="quiet" aria-label="Close Audius player" title="Close Audius player">
+          <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <path d="m6 6 12 12M18 6 6 18"/>
+          </svg>
+        </button>
+      </div>
+      <audio controls controlslist="nodownload" preload="none" aria-label="Audius track"></audio>
+      <p class="audius-status" role="status"></p>
+    </section>
     <section id="podcast-player" class="card podcast-player" aria-label="Podcast player" hidden>
       <div class="podcast-player-episode">
         <span class="podcast-player-icon" aria-hidden="true">

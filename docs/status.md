@@ -18,6 +18,8 @@ Last updated December 5, 2026.
 
 - **Listen → Radio** streams franceinfo, France Inter, and France Culture directly from Radio France. Use **Add a station** for a direct HTTPS audio link, the trash icon to remove any station, and **Restore default stations** to bring presets back. Playback continues across SmartBot screens until you select the square stop icon or start other audio. The station list stays available offline. [Live radio](plans/podcast-listening.md#live-radio)
 
+- **Listen → Music** offers **Audius (free, ad-free)** for on-demand streaming of independent music. Save it as your music service to browse trending tracks and search by song or artist without an account. Playback continues between SmartBot screens and stops when you start another source. [Listen to music](../README.md#listen-to-music)
+
 - The Four Leaves mark appears in the SmartBot header and follows the active light or dark theme. The browser tab and iOS Home Screen shortcut use the same mark, and Android uses it for adaptive and themed launcher icons.
 - Press and hold a **Workspace** card, then drag it with the same touch to swap it. Drag any card immediately while swap mode is active. A translucent preview follows your finger or cursor, and both cards slide into place on release. With reduced motion enabled, the cards settle instantly. Tap outside the cards to finish editing. Use the small minus button to hide a card. **Settings → Workspace sections** restores hidden cards and opens the keyboard reorder controls. The order and visibility are saved on this device.
 - **Settings → Appearance** applies a theme across SmartBot. Choose Grove, Ocean, or Clay and use System, Light, or Dark color mode. Changes apply immediately and are saved on this device for offline use. Existing installations start with Grove and follow the system color mode.
@@ -177,6 +179,10 @@ The [browser preview](../README.md#browser-preview) uses port 8000 on the local 
 Chromium verified a fresh launch, an update with an older tab and unsent draft still open, a second update after a CSS-only change, and offline reading at the saved section. Windows checks confirmed launcher reuse and one listener on the preview port. All eight Node tests and six Python tests passed. The Android debug build and lint passed with zero lint errors and seven warnings.
 
 Four text import tests covered encoding, line breaks, Unicode section boundaries, and invalid files. A Chrome check at 320 CSS pixels verified import and offline resume alongside the existing reading history.
+
+## Audius verification
+
+All 52 web and 20 Python tests passed. A live Audius check returned 20 trending tracks, 20 search results, and a byte range from a full MP3 stream without credentials. Android links use the existing external music-service handoff. Browser playback and device verification are pending.
 
 ## Listen search verification
 

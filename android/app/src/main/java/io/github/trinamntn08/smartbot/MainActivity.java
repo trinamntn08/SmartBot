@@ -147,7 +147,7 @@ public final class MainActivity extends Activity {
     private static boolean isMusicService(String host) {
         return "open.spotify.com".equals(host) || "music.apple.com".equals(host)
                 || "music.youtube.com".equals(host) || "www.deezer.com".equals(host)
-                || "soundcloud.com".equals(host);
+                || "soundcloud.com".equals(host) || "audius.co".equals(host);
     }
 
     private static boolean isSpotifyPlaylistEmbed(Uri uri) {

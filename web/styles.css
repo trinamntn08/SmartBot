@@ -559,9 +559,9 @@ main:is([data-page="podcasts"], [data-page="tracks"], [data-page="radio"]) { pad
 
 .radio-stations { max-inline-size: 42rem; margin-block-start: 1.25rem; }
 .radio-stations h2 { margin-block: 0 0.65rem; font-size: 1.1rem; }
-.radio-list { margin: 0; padding: 0; list-style: none; border-block-end: 1px solid var(--line); }
-.radio-list li { display: flex; align-items: center; border-block-start: 1px solid var(--line); }
-.radio-list .radio-tune {
+:is(.radio-list, .audius-tracks) { margin: 0; padding: 0; list-style: none; border-block-end: 1px solid var(--line); }
+:is(.radio-list, .audius-tracks) li { display: flex; align-items: center; border-block-start: 1px solid var(--line); }
+.radio-list .radio-tune, .audius-tracks .audius-play {
   display: flex;
   flex: 1;
   align-items: center;
@@ -575,10 +575,10 @@ main:is([data-page="podcasts"], [data-page="tracks"], [data-page="radio"]) { pad
   text-align: start;
   overflow-wrap: anywhere;
 }
-.radio-tune svg { flex: none; color: var(--accent); }
-.radio-tune strong, .radio-tune small { display: block; }
-.radio-tune small, .radio-player p { color: var(--muted); }
-.radio-list .radio-tune:hover, .radio-list .radio-remove:hover, .radio-player button:hover {
+:is(.radio-tune, .audius-play) svg { flex: none; color: var(--accent); }
+:is(.radio-tune, .audius-play) :is(strong, small) { display: block; }
+:is(.radio-tune, .audius-play) small, .radio-player p { color: var(--muted); }
+.radio-list .radio-tune:hover, .radio-list .radio-remove:hover, .radio-player button:hover, .audius-tracks .audius-play:hover {
   background: var(--accent-soft);
 }
 .radio-icon.quiet {
@@ -701,6 +701,18 @@ main:is([data-page="podcasts"], [data-page="tracks"], [data-page="radio"]) { pad
 .music-service-settings { margin-block-start: 0.4rem; }
 .music-service-settings summary { min-block-size: 44px; box-sizing: border-box; color: var(--muted); font-weight: 650; }
 .music-service-settings summary:hover { color: var(--ink); }
+
+.audius-search { max-inline-size: 42rem; }
+.audius-search h2 { margin-block-end: 0.25rem; }
+.audius-search h3 { margin-block: 1rem 0.5rem; font-size: 1.05rem; }
+.audius-description, .audius-status { margin-block: 0 0.5rem; color: var(--muted); }
+.audius-tracks:empty, .audius-status:empty { display: none; }
+.audius-links { display: flex; flex-wrap: wrap; gap: 0 1rem; margin-block: 0.5rem 0; font-size: 0.875rem; }
+.audius-links a { display: inline-flex; align-items: center; min-block-size: 44px; }
+.audius-player { max-inline-size: 40rem; margin: 0.5rem auto 0; }
+.audius-player .embedded-player-toolbar a { min-inline-size: 0; overflow-wrap: anywhere; }
+.audius-player audio { display: block; inline-size: 100%; }
+.audius-player .audius-status { margin-block-start: 0.35rem; }
 
 .spotify-player, .youtube-player {
   position: relative;

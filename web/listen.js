@@ -1,10 +1,13 @@
 import { spotifyOrigin } from './spotify-player.js';
 import { listenHeader } from './listen-header.js';
 import { renderYouTubeSearch } from './youtube-search.js';
+import { audiusOrigin } from './audius-provider.js';
+import { renderAudius } from './audius.js';
 
 const serviceKey = 'smartbot-music-service';
 const playlistKey = 'smartbot-spotify-playlist';
 const services = {
+  audius: { name: 'Audius (free, ad-free)', url: audiusOrigin },
   spotify: { name: 'Spotify', url: `${spotifyOrigin}/` },
   apple: { name: 'Apple Music', url: 'https://music.apple.com/' },
   youtube: { name: 'YouTube Music', url: 'https://music.youtube.com/' },
@@ -48,7 +51,7 @@ function spotifyPlaylistId(value) {
   }
 }
 
-export function renderMusic(view, spotifyPlayer, youtubePlayer, stopOtherAudio, focus) {
+export function renderMusic(view, { spotifyPlayer, youtubePlayer, audiusPlayer }, stopOtherAudio, focus) {
   let service = readMusicService();
   let playlist = readSpotifyPlaylist();
   const musicNote = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor"
@@ -66,7 +69,8 @@ export function renderMusic(view, spotifyPlayer, youtubePlayer, stopOtherAudio, 
   </div>`;
   const content = view.querySelector('.music-service');
   const searchToggle = view.querySelector('[data-listen-search]');
-  let stopYouTubeSearch;
+  const searchForm = view.querySelector('.listen-search-form');
+  let stopCatalog;
 
   function savePlaylist(id) {
     playlist = id;
@@ -115,8 +119,8 @@ export function renderMusic(view, spotifyPlayer, youtubePlayer, stopOtherAudio, 
   }
 
   function renderService(showPlaylistForm = false) {
-    stopYouTubeSearch?.();
-    stopYouTubeSearch = undefined;
+    stopCatalog?.();
+    stopCatalog = undefined;
     const selected = services[service];
     const form = `<form class="music-choice" data-music-choice>
       <label for="music-service" class="visually-hidden">Music service</label>
@@ -129,18 +133,23 @@ export function renderMusic(view, spotifyPlayer, youtubePlayer, stopOtherAudio, 
         <button type="submit">Save</button>
       </div>
     </form>`;
-    content.innerHTML = selected ? `
-      ${service === 'youtube' ? '<section class="youtube-search" aria-label="YouTube Music"></section>' : `<a class="music-launch" href="${selected.url}" rel="noopener noreferrer">
+    const catalog = service === 'youtube' || service === 'audius';
+    const launchLink = selected && `<a class="music-launch" href="${selected.url}" rel="noopener noreferrer">
         <span class="listen-art">${musicNote}</span>
         <span>Open ${selected.name}</span>
         ${external}
-      </a>`}
-      ${service === 'spotify' ? spotifyMarkup(showPlaylistForm) : ''}
-      <details class="music-service-settings"${service === 'youtube' ? ' data-youtube-settings' : ''}>
+      </a>`;
+    const settings = `<details class="music-service-settings"${service === 'youtube' ? ' data-youtube-settings' : ''}>
         <summary>${service === 'youtube' ? 'Music settings' : 'Change service'}</summary>
         ${form}
         ${service === 'youtube' ? '<a class="music-secondary-link" href="https://music.youtube.com/">Open YouTube Music</a>' : ''}
-      </details>` : `
+        ${service === 'audius' ? `<a class="music-secondary-link" href="${audiusOrigin}/trending">Open Audius</a>` : ''}
+      </details>`;
+    content.innerHTML = selected ? `
+      ${service === 'audius' ? settings : ''}
+      ${catalog ? `<section class="${service}-search" aria-label="${selected.name}"></section>` : launchLink}
+      ${service === 'spotify' ? spotifyMarkup(showPlaylistForm) : ''}
+      ${service === 'audius' ? '' : settings}` : `
       <section class="music-setup" aria-labelledby="music-setup-title">
         <span class="listen-art">${musicNote}</span>
         <div>
@@ -148,14 +157,22 @@ export function renderMusic(view, spotifyPlayer, youtubePlayer, stopOtherAudio, 
           ${form}
         </div>
       </section>`;
-    const youtubeSearch = content.querySelector('.youtube-search');
-    if (youtubeSearch) stopYouTubeSearch = renderYouTubeSearch(youtubeSearch, youtubePlayer,
-      content.querySelector('[data-youtube-settings]'), searchToggle);
+    const searchId = service === 'audius' ? 'audius-search' : 'youtube-song-search';
+    searchForm.id = searchId;
+    searchToggle.setAttribute('aria-controls', searchId);
+    if (service === 'youtube') {
+      stopCatalog = renderYouTubeSearch(content.querySelector('.youtube-search'), youtubePlayer,
+        content.querySelector('[data-youtube-settings]'), searchToggle);
+    }
+    if (service === 'audius') {
+      stopCatalog = renderAudius(content.querySelector('.audius-search'), audiusPlayer, searchToggle);
+    }
     for (const link of content.querySelectorAll('.music-launch, .music-secondary-link')) {
       if (location.origin !== 'https://appassets.androidplatform.net') link.target = '_blank';
       link.addEventListener('click', () => {
         spotifyPlayer.close();
         youtubePlayer.close();
+        audiusPlayer.close();
         stopOtherAudio();
       });
     }
@@ -185,6 +202,7 @@ export function renderMusic(view, spotifyPlayer, youtubePlayer, stopOtherAudio, 
       if (!Object.hasOwn(services, choice)) return;
       if (choice !== 'spotify') spotifyPlayer.close();
       if (choice !== 'youtube') youtubePlayer.close();
+      if (choice !== 'audius') audiusPlayer.close();
       service = choice;
       try {
         localStorage.setItem(serviceKey, choice);
@@ -194,10 +212,10 @@ export function renderMusic(view, spotifyPlayer, youtubePlayer, stopOtherAudio, 
       }
       renderService();
       const showApproval = content.querySelector('.youtube-approval:not([hidden]) button');
-      (showApproval ?? (choice === 'youtube' ? searchToggle : content.querySelector('.music-launch'))).focus();
+      (showApproval ?? content.querySelector('.music-launch') ?? searchToggle).focus();
     });
   }
   renderService();
   if (focus) view.querySelector('h1').focus();
-  return () => stopYouTubeSearch?.();
+  return () => stopCatalog?.();
 }

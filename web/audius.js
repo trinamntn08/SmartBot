@@ -1,0 +1,160 @@
+import { audiusTracks } from './audius-provider.js';
+import { escapeHtml } from './html.js';
+
+const playIcon = '<svg viewBox="0 0 24 24" width="19" height="19" fill="currentColor" aria-hidden="true"><path d="M8 5v14l11-7z"/></svg>';
+
+export function renderAudius(section, player, searchToggle) {
+  const form = document.getElementById(searchToggle.getAttribute('aria-controls'));
+  const input = form.elements.query;
+  const lifecycle = new AbortController();
+  const options = { signal: lifecycle.signal };
+  let request;
+  let tracks = [];
+  let query = '';
+  section.innerHTML = `
+    <h2>Audius</h2>
+    <p class="audius-description">Free, ad-free streaming from independent artists.</p>
+    <h3 data-audius-heading>Trending tracks</h3>
+    <p class="audius-status" role="status"></p>
+    <button type="button" class="quiet" data-audius-retry hidden>Retry</button>
+    <ul class="audius-tracks" role="list"></ul>
+    <p class="audius-links">
+      <a href="https://audius.co/legal/api-terms" rel="noopener noreferrer">Audius API terms</a>
+      <a href="https://audius.co/documents/PrivacyPolicy.pdf" rel="noopener noreferrer">Audius privacy policy</a>
+    </p>`;
+  const heading = section.querySelector('[data-audius-heading]');
+  const status = section.querySelector('[role="status"]');
+  const retry = section.querySelector('[data-audius-retry]');
+  const list = section.querySelector('ul');
+  if (location.origin !== 'https://appassets.androidplatform.net') {
+    for (const link of section.querySelectorAll('a')) link.target = '_blank';
+  }
+
+  async function load(nextQuery) {
+    query = nextQuery;
+    request?.abort();
+    const pending = request = new AbortController();
+    heading.textContent = query ? 'Search results' : 'Trending tracks';
+    tracks = [];
+    list.replaceChildren();
+    retry.hidden = true;
+    status.textContent = query ? 'Searching Audius…' : 'Loading tracks…';
+    try {
+      const results = await audiusTracks(query, pending.signal);
+      if (pending.signal.aborted) return;
+      tracks = results;
+      list.innerHTML = tracks.map(({ title, artist }, index) => `<li>
+        <button type="button" class="audius-play" data-track="${index}" aria-controls="audius-player"
+          aria-label="Play ${escapeHtml(title)} by ${escapeHtml(artist)}">
+          ${playIcon}<span><strong>${escapeHtml(title)}</strong><small>${escapeHtml(artist)}</small></span>
+        </button>
+      </li>`).join('');
+      status.textContent = tracks.length ? '' : query ? 'No free tracks found. Try another search.' : 'No trending tracks available.';
+    } catch {
+      if (pending.signal.aborted) return;
+      status.textContent = navigator.onLine ? 'Could not load Audius tracks.' : 'Connect to the internet to listen to Audius.';
+      retry.hidden = false;
+    }
+  }
+
+  function closeSearch() {
+    form.hidden = true;
+    input.value = '';
+    searchToggle.setAttribute('aria-expanded', 'false');
+    searchToggle.focus();
+    if (query) void load('');
+  }
+
+  searchToggle.hidden = false;
+  searchToggle.addEventListener('click', () => {
+    if (!form.hidden) {
+      closeSearch();
+      return;
+    }
+    form.hidden = false;
+    searchToggle.setAttribute('aria-expanded', 'true');
+    input.focus();
+  }, options);
+  form.addEventListener('submit', event => {
+    event.preventDefault();
+    void load(input.value.trim());
+  }, options);
+  form.addEventListener('keydown', event => {
+    if (event.key === 'Escape') {
+      event.preventDefault();
+      closeSearch();
+    }
+  }, options);
+  input.addEventListener('input', () => {
+    if (!input.value && query) void load('');
+  }, options);
+  retry.addEventListener('click', () => {
+    (form.hidden ? searchToggle : input).focus();
+    void load(query);
+  }, options);
+  list.addEventListener('click', event => {
+    const button = event.target.closest('[data-track]');
+    if (button) player.play(tracks[Number(button.dataset.track)], button);
+  }, options);
+  void load('');
+
+  return () => {
+    lifecycle.abort();
+    request.abort();
+    searchToggle.hidden = true;
+    searchToggle.setAttribute('aria-expanded', 'false');
+    form.hidden = true;
+    input.value = '';
+  };
+}
+
+export function createAudiusPlayer(panel, view, beforePlayback) {
+  const audio = panel.querySelector('audio');
+  const title = panel.querySelector('a');
+  const status = panel.querySelector('[role="status"]');
+  const dismiss = panel.querySelector('button');
+  let sourceButton;
+  let selection = 0;
+  if (location.origin !== 'https://appassets.androidplatform.net') title.target = '_blank';
+
+  function close() {
+    if (panel.hidden) return;
+    selection += 1;
+    sourceButton = undefined;
+    panel.hidden = true;
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  }
+
+  function showError() {
+    status.textContent = navigator.onLine ? 'Track unavailable. Try again or open it on Audius.' : 'Connect to the internet to play this track.';
+  }
+
+  audio.addEventListener('playing', () => { status.textContent = ''; });
+  audio.addEventListener('error', () => { if (!panel.hidden) showError(); });
+  dismiss.addEventListener('click', () => {
+    const returnTarget = sourceButton?.isConnected ? sourceButton : view.querySelector('h1[tabindex]') ?? view;
+    close();
+    returnTarget.focus();
+  });
+  return {
+    play(track, button) {
+      const current = ++selection;
+      beforePlayback();
+      sourceButton = button;
+      title.textContent = `${track.title} · ${track.artist}`;
+      title.href = track.page;
+      status.textContent = 'Loading track…';
+      panel.hidden = false;
+      audio.src = track.stream;
+      audio.play().catch(error => {
+        if (selection !== current) return;
+        if (error.name === 'NotAllowedError') status.textContent = 'Press Play to start listening.';
+        else showError();
+      });
+      panel.focus();
+    },
+    close,
+  };
+}
