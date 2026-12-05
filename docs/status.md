@@ -182,7 +182,9 @@ Four text import tests covered encoding, line breaks, Unicode section boundaries
 
 ## Audius verification
 
-All 52 web and 20 Python tests passed. A live Audius check returned 20 trending tracks, 20 search results, and a byte range from a full MP3 stream without credentials. Android links use the existing external music-service handoff. Browser playback and device verification are pending.
+All 52 web and 20 Python tests passed. A live Audius check returned 20 trending tracks, 20 search results, and a byte range from a full MP3 stream without credentials.
+
+Chrome verified a full-length stream at 320 CSS pixels, song and artist search, keyboard focus, playback across navigation, the change to radio and Spotify, service preference after reload, and recovery from offline mode. The player and catalog were also inspected in dark mode at desktop width. Android debug Java compilation passed with JDK 21. Playback on an Android device remains unverified.
 
 ## Listen search verification
 
