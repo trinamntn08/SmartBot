@@ -179,6 +179,8 @@ body:has(.book-reader) #view {
 
 .book-page:focus-visible { outline-offset: -3px; }
 
+.book-page, .book-page-frame { touch-action: pan-y pinch-zoom; }
+
 .book-page-frame {
   position: relative;
   overflow: auto;
@@ -191,7 +193,7 @@ body:has(.book-reader) #view {
 }
 
 .book-reader[data-book-mode="pdf"] .book-page-frame {
-  touch-action: pan-x pan-y;
+  touch-action: pan-y;
   overflow-anchor: none;
 }
 

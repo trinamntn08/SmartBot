@@ -65,7 +65,6 @@ export async function renderPdfPages(panel, book, activity, {
 
   function updateZoomControls() {
     const percent = Math.round(scale * 100);
-    panel.dataset.zoomed = String(scale > 1);
     const selected = zoomOptions.find(option => Number(option.dataset.zoomLevel) === percent);
     const label = percent === 100 ? 'Fit page' : `${percent}%`;
     zoom.title = `Zoom (${label})`;

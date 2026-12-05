@@ -28,7 +28,7 @@ Tap **+** beside **Books** to pick a PDF or text file. On Android, select **Driv
 - On Android, conversion uses offline optical character recognition (OCR) for Latin-script text on pages without selectable text. To convert a scanned book in a browser, run OCR first and import the resulting PDF. In the Books library, the **⋯** menu saves the original PDF or the converted EPUB.
 - For a text file, use UTF-8 or UTF-16 with a byte order mark. Book imports have no fixed size limit in SmartBot. Very large files depend on available device memory and storage.
 
-SmartBot shows your most recently opened book first. Tap its row to resume in your last-used mode at your saved place. Use **Previous** and **Next** below the page. On a phone, swipe vertically near the right side of a page to go forward or near the left side to go back. In a zoomed PDF, swipes pan the page. Conversion and reading work offline after import and the app’s initial load.
+SmartBot shows your most recently opened book first. Tap its row to resume in your last-used mode at your saved place. Use **Previous** and **Next** below the page. On a phone, swipe left anywhere on the reading page to go forward or swipe right to go back. This works at any PDF zoom level. Drag up or down with one finger to scroll within a zoomed PDF, or drag with two fingers to pan in any direction. Conversion and reading work offline after import and the app’s initial load.
 
 Select **SmartBot** in the top bar to return to the homepage. Select the three-dot button for more sections and Settings.
 

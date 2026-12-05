@@ -1,6 +1,6 @@
 # SmartBot status
 
-Last updated December 1, 2026.
+Last updated December 5, 2026.
 
 ## Current state
 
@@ -12,7 +12,7 @@ Last updated December 1, 2026.
 
 - SmartBot now separates route resolution, active screen cleanup, the Listen header, the Assistant stylesheet, and Python and Android request handling. The runtime architecture documents those boundaries and the existing local data and offline update contracts. [Architecture](product-plan.md#architecture) · [Refactor record](plans/refactor.md)
 
-- **Books** opens newly imported PDFs in their original layout, including scanned pages. Pinch with two fingers or choose a zoom level from 50% to 400% in the magnifier menu. **Fit page** restores the full page. Use **Previous** or **Next** to turn pages. **Convert** creates the EPUB. Once converted, use **PDF** and **Text** in the toolbar to switch modes. The mode and reading position reopen offline. Converted books keep their existing text position, and conversions with source-page markers carry the position between modes.
+- **Books** opens newly imported PDFs in their original layout, including scanned pages. Pinch with two fingers or choose a zoom level from 50% to 400% in the magnifier menu. **Fit page** restores the full page. Page turns retain the current zoom. Drag vertically with one finger to scroll or drag with two fingers to pan in any direction. **Convert** creates the EPUB. Once converted, use **PDF** and **Text** in the toolbar to switch modes. The mode and reading position reopen offline. Converted books keep their existing text position, and conversions with source-page markers carry the position between modes.
 
 - Android adds **Translate** to the text selection menu in Books. It may appear under the menu’s three dots. Tapping it opens Google Translate with the selected text and the phone’s language as the initial target. You can change the target in Google Translate. The handoff uses Android’s standard text-processing action, which can also appear in other apps that support it.
 
@@ -33,7 +33,7 @@ Last updated December 1, 2026.
 - Every Markets watchlist entry can be removed. Search can restore a removed default, and the watchlist can stay empty across app restarts.
 - Press and hold a Markets watchlist row to reorder it. A translucent copy follows the touch or pointer, and the insertion line shows where it will land. Use **Alt+↑** or **Alt+↓** with a focused row to reorder by keyboard. SmartBot saves the new order on the device. [Markets](../README.md#markets)
 - The first mobile-first web slice implements setup, an editable reading plan, the current book and page, completion and undo, and seven-day progress. A service worker caches the app after its initial load, and IndexedDB stores plans and reading progress on the device.
-- **Books** puts the most recently opened book first in a compact list. Tap its row to resume at your saved place. The reader shows section progress and fits one page of text on screen. Use **Previous** and **Next** or swipe vertically near the left or right side of the page on a phone. Tap **+** beside **Books** to import a PDF or text file. In the library, use **⋯** beside a PDF to download it or its converted EPUB. Tap the page or use **Enter full view** to hide the reader toolbar. **Aa** adjusts text size, typeface, line spacing, and page color on this device.
+- **Books** puts the most recently opened book first in a compact list. Tap its row to resume at your saved place. The reader shows section progress and fits one page of text on screen. Swipe left for the next page or right for the previous page from anywhere on the reading page in Text or PDF mode. **Previous** and **Next** also turn pages. Tap **+** beside **Books** to import a PDF or text file. In the library, use **⋯** beside a PDF to download it or its converted EPUB. Tap the page or use **Enter full view** to hide the reader toolbar. **Aa** adjusts text size, typeface, line spacing, and page color on this device.
 - A debug APK bundles the same web app for Android 8.0 and newer. It loads its packaged files without a local server, and reading progress is stored in the app's WebView.
 - Project-local Codex configuration defines five agent roles and two SmartBot workflows. The [design skill setup](codex-setup.md#design-skills) also installs pinned releases of Taste, Emil Kowalski's motion guidance, and Impeccable into the checkout.
 - The Git workflow requires a task tracking record in each completed step's commit, an immediate GitHub push, and verification that the change and record reached `main`. Verify the source against live GitHub `main` before generating or refreshing a browser preview or building a preview APK. Parallel writing sessions each use their own branch and worktree or clone. [Git session workflow](codex-setup.md#session-workflow) · [Preview verification steps](codex-setup.md#verify-main-before-generating-a-preview) · [GitHub repository](https://github.com/trinamntn08/SmartBot)
@@ -41,6 +41,8 @@ Last updated December 1, 2026.
 - The [personal workspace plan](plans/personal-workspace.md) expands the scope to in-app reading, GPT questions by text and voice, and news. The daily plan remains available as part of the workspace.
 
 ## Web app verification
+
+December 5, 2026. Chromium touch tests verified horizontal turns from the center and sides in Text and PDF, including full view, fit page, menu zoom, and pinch zoom in and out. Vertical drags scrolled zoomed PDFs, and two-finger drags kept sideways panning available. Short and cancelled gestures left the current page in place. Text selection, page limits, and offline resume passed. All 51 web tests, JavaScript syntax checks, and diff checks passed. Physical Android testing remains open.
 
 December 1, 2026. A mobile Chromium comparison against `7be0dd4` used the same 390-pixel viewport, 3× device scale, text section, and two-page PDF. The reader preserved all text page breaks while measuring 36% fewer characters. The fit-page PDF canvas used 56% fewer pixels. The simulated Android bridge went from 12 podcast state requests in 12 seconds of idle reading to zero. Podcast state also stopped polling while playing behind Books and resumed updating when its controls returned. Chromium verified page turns, pinch zoom, offline resume, legacy activity totals and deletion, and Markets timer cleanup on disconnect and navigation. The review also covered date and activity timers, News refresh, and embedded media. Android Java compilation and lint passed with zero lint errors and seven warnings. All 50 web, 19 Python, and eight podcast-service tests passed, with one Windows-only Python test skipped. Physical Android temperature and battery use still need measurement.
 

@@ -213,12 +213,12 @@ export function renderReader(panel, book, activity, { title, focus, signal, mode
   }
 
   if (focus) heading.focus({ preventScroll: true });
+  configurePageSwipe(page, () => isPdf || settings.hidden, step => {
+    (step < 0 ? previous : next).click();
+  }, signal);
   if (isPdf) {
     renderPdfPages(panel, book, activity, {
       page, frame, previous, next, finish, sectionLabel, progress, signal, reading, showError,
-    });
-    configurePageSwipe(page, () => panel.dataset.zoomed !== 'true', (step) => {
-      (step < 0 ? previous : next).click();
     });
     return;
   }
@@ -315,7 +315,6 @@ export function renderReader(panel, book, activity, { title, focus, signal, mode
 
   previous.addEventListener('click', event => void turnPage(-1, event.currentTarget));
   next.addEventListener('click', event => void turnPage(1, event.currentTarget));
-  configurePageSwipe(page, () => settings.hidden && frame.scrollHeight <= frame.clientHeight + 1, turnPage);
   finish.addEventListener('click', async () => {
     if (savingProgress) return;
     savingProgress = true;
@@ -345,17 +344,14 @@ export function renderReader(panel, book, activity, { title, focus, signal, mode
   activity.foreground(reading, panel);
 }
 
-function configurePageSwipe(page, canSwipe, turnPage) {
+function configurePageSwipe(page, canSwipe, turnPage, signal) {
   let swipe;
   page.addEventListener('touchstart', event => {
     swipe = undefined;
     if (event.touches.length !== 1 || !canSwipe() || !document.getSelection()?.isCollapsed) return;
     const touch = event.touches[0];
-    const { left, right, width } = page.getBoundingClientRect();
-    const edgeWidth = Math.min(width / 4, 96);
-    const step = touch.clientX < left + edgeWidth ? -1 : touch.clientX > right - edgeWidth ? 1 : 0;
-    if (step) swipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY, step };
-  }, { passive: true });
+    swipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY };
+  }, { passive: true, signal });
   page.addEventListener('touchmove', event => {
     if (!swipe) return;
     const touch = event.touches[0];
@@ -365,20 +361,19 @@ function configurePageSwipe(page, canSwipe, turnPage) {
     }
     const dx = Math.abs(touch.clientX - swipe.x);
     const dy = Math.abs(touch.clientY - swipe.y);
-    if (dx > 12 && dx >= dy) swipe = undefined;
-    else if (dy > 8 && dy > 1.5 * dx && event.cancelable) event.preventDefault();
-  }, { passive: false });
+    if (dy > 12 && dy >= dx) swipe = undefined;
+  }, { passive: true, signal });
   page.addEventListener('touchend', event => {
     if (!swipe) return;
-    const { id, x, y, step } = swipe;
+    const { id, x, y } = swipe;
     swipe = undefined;
     const touch = Array.from(event.changedTouches).find(item => item.identifier === id);
     if (event.touches.length || !touch || !document.getSelection()?.isCollapsed) return;
-    const dx = Math.abs(touch.clientX - x);
+    const dx = touch.clientX - x;
     const dy = Math.abs(touch.clientY - y);
-    if (dy < 48 || dy <= 1.5 * dx) return;
+    if (Math.abs(dx) < 48 || Math.abs(dx) <= 1.5 * dy) return;
     if (event.cancelable) event.preventDefault();
-    void turnPage(step);
-  }, { passive: false });
-  page.addEventListener('touchcancel', () => { swipe = undefined; }, { passive: true });
+    turnPage(dx < 0 ? 1 : -1);
+  }, { passive: false, signal });
+  page.addEventListener('touchcancel', () => { swipe = undefined; }, { passive: true, signal });
 }
