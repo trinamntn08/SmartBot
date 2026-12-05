@@ -186,7 +186,9 @@ All 52 web and 20 Python tests passed. A live Audius check returned 20 trending 
 
 Chrome verified a full-length stream at 320 CSS pixels, song and artist search, keyboard focus, playback across navigation, the change to radio and Spotify, service preference after reload, and recovery from offline mode. The player and catalog were also inspected in dark mode at desktop width. Android debug Java compilation passed with JDK 21. Playback on an Android device remains unverified.
 
-The recommendation screen opens without service setup and uses the public Audius recommendations feed. All 52 web and 20 Python tests passed. The live feed returned 20 playable recommendations and 20 search results, and a sample track returned a byte range of MP3 audio. Published browser and Android APK verification are pending.
+The recommendation screen opens without service setup and uses the public Audius recommendations feed. All 52 web and 20 Python tests passed. The live feed returned 20 playable recommendations and 20 search results, and a sample track returned a byte range of MP3 audio. Chrome at 320 CSS pixels verified the initial recommendation list, full-length playback, search, offline retry, and preservation of a saved Spotify choice after reload.
+
+The Android workflow built and verified the signed `smartbot_v0.261205.142632093.apk` from `c554390`. It published the APK to the SmartBot Drive folder and verified that the uploaded file matched the build by SHA-256. Phone playback remains to be tested. [Build and upload run](https://github.com/trinamntn08/SmartBot/actions/runs/47530530121)
 
 ## Listen search verification
 
