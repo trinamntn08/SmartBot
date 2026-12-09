@@ -48,7 +48,10 @@
             </div>
           </div>
           <div class="hero__media app-frame" data-visual>
-            <img src="./site-assets/workspace.webp" alt="SmartBot Workspace in dark mode, with Books, News, and Languages cards" width="820" height="636" fetchpriority="high">
+            <img src="./site-assets/workspace.webp"
+                 srcset="./site-assets/workspace-560.webp 560w, ./site-assets/workspace.webp 820w"
+                 sizes="(max-width: 31rem) 85vw, 820px"
+                 alt="SmartBot Workspace in dark mode, with Books, News, and Languages cards" width="820" height="636" fetchpriority="high">
           </div>
         </div>
       </div>
@@ -70,7 +73,12 @@
               <h3>A reading plan you can edit</h3>
               <p>Adjust your reading plan and see what you read or listened to in Today.</p>
             </div>
-            <div class="tour-frame"><img src="./site-assets/today.webp" alt="Today showing sample activity of 12 minutes and eight pages read" width="780" height="490" loading="lazy"></div>
+            <div class="tour-frame">
+              <img src="./site-assets/today.webp"
+                   srcset="./site-assets/today-560.webp 560w, ./site-assets/today.webp 780w"
+                   sizes="(max-width: 31rem) 85vw, 780px"
+                   alt="Today showing sample activity of 12 minutes and eight pages read" width="780" height="490" loading="lazy">
+            </div>
           </article>
           <article id="books-panel" role="tabpanel" aria-labelledby="books-tab" tabindex="0" hidden>
             <div class="tour-copy">
