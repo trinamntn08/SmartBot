@@ -1,3 +1,8 @@
+import { mountWordHighlight } from './site-assets/moments/word-highlight/moment.js';
+
+const installHighlight = document.querySelector('[data-moment="word-highlight"]');
+mountWordHighlight(installHighlight, installHighlight.querySelector('.install-note'));
+
 const tabs = Array.from(document.querySelectorAll('[role="tab"]'));
 
 function selectTab(index, focus = false) {

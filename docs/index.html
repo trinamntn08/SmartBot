@@ -16,12 +16,13 @@
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./site-assets/smartbot-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./site.css">
-  <script src="./site.js" defer></script>
+  <script>document.documentElement.classList.add('m-enter');</script>
+  <script type="module" src="./site.js"></script>
 </head>
 <body>
   <header class="nav masthead">
-    <a class="skip-link" href="#main">Skip to content</a>
     <div class="wrap masthead-inner">
+      <a class="skip-link" href="#main">Skip to content</a>
       <a class="brand" href="./" aria-label="SmartBot homepage">
         <img src="./site-assets/smartbot-favicon.svg" alt="" width="34" height="34">
         SmartBot
@@ -35,42 +36,39 @@
   </header>
 
   <main id="main" tabindex="-1">
-    <section class="hero" aria-labelledby="heading" data-enter>
-      <div class="wrap hero-grid">
-        <div class="hero-text">
-          <h1 id="heading">A personal workspace for daily routines</h1>
-          <p class="hero-lead">Start with an editable 15–30 minute plan, then pick up your book, catch the headlines, or keep the radio on.</p>
-          <div class="actions">
-            <a class="button button-primary" href="https://drive.google.com/file/d/1W-iLgTDosXWXDUJYj5S3yhVWbGhWMyhv/view">Get the Android APK</a>
-            <a class="button button-secondary" href="#workspace">See the workspace</a>
+    <section class="hero hero--split" aria-labelledby="heading" data-enter>
+      <div class="wrap">
+        <div class="hero-text split">
+          <div class="hero__text">
+            <h1 id="heading">A personal workspace for daily routines</h1>
+            <p class="hero-lead">Start with an editable 15–30 minute plan, then pick up your book, catch the headlines, or keep the radio on.</p>
+            <div class="actions">
+              <a class="button button-primary" href="https://drive.google.com/file/d/1W-iLgTDosXWXDUJYj5S3yhVWbGhWMyhv/view">Get the Android APK</a>
+              <a class="button button-secondary" href="#workspace">See the workspace</a>
+            </div>
           </div>
-        </div>
-        <div class="app-frame" data-visual>
-          <img src="./site-assets/workspace.webp" alt="SmartBot Workspace in dark mode, with Books, News, and Languages cards" width="820" height="636" fetchpriority="high">
+          <div class="hero__media app-frame" data-visual>
+            <img src="./site-assets/workspace.webp" alt="SmartBot Workspace in dark mode, with Books, News, and Languages cards" width="820" height="636" fetchpriority="high">
+          </div>
         </div>
       </div>
     </section>
 
     <section class="workspace" id="workspace" aria-labelledby="workspace-title">
-      <div class="wrap workspace-grid">
-        <div class="workspace-copy">
-          <h2 id="workspace-title">Your day in SmartBot</h2>
+      <div class="wrap split workspace-grid">
+        <div class="workspace-intro">
+          <h2 id="workspace-title">SmartBot Workspace</h2>
           <div class="tour-tabs" role="tablist" aria-label="SmartBot features">
             <button type="button" id="plan-tab" role="tab" aria-selected="true" aria-controls="plan-panel">Plan</button>
             <button type="button" id="books-tab" role="tab" aria-selected="false" aria-controls="books-panel" tabindex="-1">Books</button>
             <button type="button" id="listen-tab" role="tab" aria-selected="false" aria-controls="listen-panel" tabindex="-1">Listen</button>
           </div>
-          <dl class="workspace-tools">
-            <div><dt>News</dt><dd>Follow headlines in English, French, and Vietnamese. Save articles for offline reading.</dd></div>
-            <div><dt>Markets</dt><dd>Build a watchlist of stocks, indices, and crypto. Open a row for its price chart.</dd></div>
-            <div><dt>Assistant</dt><dd>Send a question to Google Search, or connect an AI provider in the local browser preview.</dd></div>
-          </dl>
         </div>
         <div class="tour">
           <article id="plan-panel" role="tabpanel" aria-labelledby="plan-tab" tabindex="0">
             <div class="tour-copy">
               <h3>A reading plan you can edit</h3>
-              <p>Choose how much time to spend, adjust your plan, and see what you read or listened to in Today.</p>
+              <p>Adjust your reading plan and see what you read or listened to in Today.</p>
             </div>
             <div class="tour-frame"><img src="./site-assets/today.webp" alt="Today showing sample activity of 12 minutes and eight pages read" width="780" height="490" loading="lazy"></div>
           </article>
@@ -89,28 +87,34 @@
             <div class="tour-frame"><img src="./site-assets/radio.webp" alt="Radio tab with franceinfo, France Inter, and France Culture" width="410" height="700" loading="lazy"></div>
           </article>
         </div>
-      </div>
-    </section>
-
-    <section class="install" id="install" aria-labelledby="install-title">
-      <div class="wrap install-inner">
-        <h2 id="install-title">SmartBot on Android and the web</h2>
-        <p>Install the test build on Android 8 or later, or run the browser app locally. Your imported books and reading progress stay on your device.</p>
-        <div class="actions">
-          <a class="button button-primary" href="https://drive.google.com/file/d/1W-iLgTDosXWXDUJYj5S3yhVWbGhWMyhv/view">Get the Android APK</a>
-          <a class="button button-secondary" href="https://github.com/trinamntn08/SmartBot/blob/main/docs/guide.md">Read the setup guide</a>
-        </div>
+        <dl class="workspace-tools">
+          <div><dt>News</dt><dd>Read headlines in English, French, and Vietnamese. Save articles for later.</dd></div>
+          <div><dt>Markets</dt><dd>Track stocks, indices, and crypto.</dd></div>
+          <div><dt>Assistant</dt><dd>Search with Google or connect an AI provider in the local preview.</dd></div>
+        </dl>
       </div>
     </section>
   </main>
 
-  <footer class="closing">
-    <div class="wrap footer-inner">
-      <a class="brand" href="./" aria-label="SmartBot homepage">
-        <img src="./site-assets/smartbot-favicon.svg" alt="" width="34" height="34">
-        SmartBot
-      </a>
-      <a href="https://github.com/trinamntn08/SmartBot">View on GitHub</a>
+  <footer class="closing" id="install" aria-labelledby="install-title">
+    <div class="wrap">
+      <div class="split closing-grid">
+        <div class="closing-copy" data-moment="word-highlight">
+          <h2 id="install-title">Install SmartBot</h2>
+          <p class="install-requirements">Install the test build on Android 8 or later, or run the browser app locally.</p>
+          <p class="install-note">Your imported books and reading progress stay on your device.</p>
+          <div class="actions">
+            <a class="button button-primary" href="https://drive.google.com/file/d/1W-iLgTDosXWXDUJYj5S3yhVWbGhWMyhv/view">Get the Android APK</a>
+            <a class="button button-secondary" href="https://github.com/trinamntn08/SmartBot/blob/main/docs/guide.md">Read the setup guide</a>
+          </div>
+        </div>
+        <figure class="install-frame">
+          <img src="./site-assets/install-phone.webp" alt="SmartBot Workspace on a phone" width="390" height="660" loading="lazy">
+        </figure>
+      </div>
+      <div class="closing-links">
+        <a href="https://github.com/trinamntn08/SmartBot">View on GitHub</a>
+      </div>
     </div>
   </footer>
 </body>
