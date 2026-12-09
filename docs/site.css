@@ -162,6 +162,7 @@ h3 { font-size: clamp(1.25rem, 2.2vw, 1.65rem); line-height: 1.18; letter-spacin
 .tour-copy p { max-width: 35rem; color: var(--muted); }
 .tour-frame {
   position: relative;
+  width: 100%;
   min-height: 21rem;
   aspect-ratio: 4 / 3;
   overflow: hidden;
