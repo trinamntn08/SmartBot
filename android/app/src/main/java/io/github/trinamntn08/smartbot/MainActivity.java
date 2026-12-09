@@ -180,6 +180,7 @@ public final class MainActivity extends Activity {
 
     private static String playbackRoute(Intent intent) {
         if (PodcastPlaybackService.OPEN_TRACKS.equals(intent.getAction())) return "#tracks";
+        if (PodcastPlaybackService.OPEN_RADIO.equals(intent.getAction())) return "#radio";
         if (PodcastPlaybackService.OPEN_MUSIC.equals(intent.getAction())) return "#music";
         return null;
     }

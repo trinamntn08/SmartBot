@@ -3,6 +3,7 @@ export const hasNativePodcastPlayer = Boolean(bridge);
 let sequence = 0;
 let playbackListener;
 let audiusListener;
+let radioListener;
 const pending = new Map();
 
 if (bridge) {
@@ -11,6 +12,7 @@ if (bridge) {
     if (requestId === 0) {
       playbackListener?.(value);
       audiusListener?.(value?.audius ?? null);
+      radioListener?.(value?.radio ?? null);
       return;
     }
     const request = pending.get(requestId);
@@ -28,6 +30,10 @@ export function observeNativePlayback(listener) {
 
 export function observeNativeAudiusPlayback(listener) {
   audiusListener = listener;
+}
+
+export function observeNativeRadioPlayback(listener) {
+  radioListener = listener;
 }
 
 export function nativePodcast(action, data = {}) {

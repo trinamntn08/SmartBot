@@ -91,7 +91,7 @@ final class AppAssetRouter {
                         || "googleads.g.doubleclick.net".equals(host) || "static.doubleclick.net".equals(host));
     }
 
-    private static boolean isRadioFranceStream(Uri uri) {
+    static boolean isRadioFranceStream(Uri uri) {
         if (!"https".equals(uri.getScheme()) || !"icecast.radiofrance.fr".equals(uri.getEncodedAuthority())
                 || uri.getEncodedQuery() != null || uri.getEncodedFragment() != null) return false;
         String path = uri.getEncodedPath();

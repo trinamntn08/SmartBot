@@ -25,6 +25,7 @@ import org.json.JSONObject;
 
 import java.net.URI;
 import java.util.Collections;
+import java.util.UUID;
 import java.util.concurrent.ExecutionException;
 
 @OptIn(markerClass = UnstableApi.class)
@@ -54,7 +55,9 @@ final class PodcastBridge {
         }
         int requestId = request.optInt("requestId");
         String action = request.optString("action");
-        boolean audius = "audius".equals(request.optString("source"));
+        String source = request.optString("source");
+        boolean audius = "audius".equals(source);
+        boolean radio = "radio".equals(source);
         try {
             if ("configuration".equals(action)) {
                 respond(reply, requestId, BuildConfig.PODCAST_API, null);
@@ -73,9 +76,9 @@ final class PodcastBridge {
                 return;
             }
             boolean connecting = connection == null;
-            if (connecting && !PodcastPlaybackService.isRunning() &&
-                    (audius ? !"play".equals(action) : "state".equals(action) || "pause".equals(action))) {
-                respond(reply, requestId, audius ? null : PodcastPlaybackService.last(activity), null);
+            boolean stateOnly = radio || audius ? !"play".equals(action) : "state".equals(action) || "pause".equals(action);
+            if (connecting && !PodcastPlaybackService.isRunning() && stateOnly) {
+                respond(reply, requestId, radio || audius ? null : PodcastPlaybackService.last(activity), null);
                 return;
             }
             playbackReply = reply;
@@ -95,16 +98,26 @@ final class PodcastBridge {
                                 if (closed || connection != pending) return;
                                 try {
                                     // Request ID zero carries unsolicited playback changes.
-                                    respond(playbackReply, 0, snapshot(player).put("audius", audiusSnapshot(player)), null);
+                                    respond(playbackReply, 0, snapshot(player).put("audius", audiusSnapshot(player))
+                                            .put("radio", radioSnapshot(player)), null);
                                 } catch (JSONException ignored) {
                                     // The next state request can recover the player display.
                                 }
                             }
                         });
                     }
-                    if (audius) controlAudius(controller, action, request);
-                    else control(controller, action, request);
-                    respond(reply, requestId, audius ? audiusSnapshot(controller) : snapshot(controller), null);
+                    JSONObject state;
+                    if (radio) {
+                        controlRadio(controller, action, request);
+                        state = radioSnapshot(controller);
+                    } else if (audius) {
+                        controlAudius(controller, action, request);
+                        state = audiusSnapshot(controller);
+                    } else {
+                        control(controller, action, request);
+                        state = snapshot(controller);
+                    }
+                    respond(reply, requestId, state, null);
                 } catch (InterruptedException error) {
                     Thread.currentThread().interrupt();
                     respond(reply, requestId, null, "The Android player was interrupted. Try again.");
@@ -112,8 +125,8 @@ final class PodcastBridge {
                     connection = null;
                     respond(reply, requestId, null, "The Android player could not start. Try again.");
                 } catch (JSONException | IllegalArgumentException | IllegalStateException error) {
-                    respond(reply, requestId, null, audius
-                            ? "The Android player could not load that track." : "The Android player could not load that episode.");
+                    String item = radio ? "station" : audius ? "track" : "episode";
+                    respond(reply, requestId, null, "The Android player could not load that " + item + ".");
                 }
             }, activity::runOnUiThread);
         } catch (RuntimeException | JSONException error) {
@@ -123,7 +136,8 @@ final class PodcastBridge {
     }
 
     private void control(MediaController controller, String action, JSONObject request) throws JSONException {
-        if (PodcastPlaybackService.isAudius(controller.getCurrentMediaItem()) && !"play".equals(action)) return;
+        MediaItem current = controller.getCurrentMediaItem();
+        if (current != null && !PodcastPlaybackService.isPodcast(current) && !"play".equals(action)) return;
         switch (action) {
             case "state":
                 return;
@@ -136,7 +150,6 @@ final class PodcastBridge {
                 if (id.isEmpty() || id.length() > 2200 || title.isEmpty() || title.length() > 300 || publisher.length() > 300) {
                     throw new IllegalArgumentException("Invalid episode metadata");
                 }
-                MediaItem current = controller.getCurrentMediaItem();
                 if (current == null || !current.mediaId.equals(id) || !uri.equals(current.requestMetadata.mediaUri)) {
                     MediaMetadata metadata = new MediaMetadata.Builder().setTitle(title).setArtist(publisher).build();
                     MediaItem item = new MediaItem.Builder().setMediaId(id).setUri(uri).setMediaMetadata(metadata)
@@ -170,6 +183,34 @@ final class PodcastBridge {
                 return;
             default:
                 throw new IllegalArgumentException("Unknown player action");
+        }
+    }
+
+    private static void controlRadio(MediaController controller, String action, JSONObject request) throws JSONException {
+        switch (action) {
+            case "state":
+                return;
+            case "play":
+                JSONObject station = request.getJSONObject("station");
+                String name = station.getString("name");
+                Uri uri = httpsUri(station.getString("url"));
+                if (name.trim().isEmpty() || name.length() > 100) throw new IllegalArgumentException("Invalid station name");
+                MediaMetadata metadata = new MediaMetadata.Builder().setTitle(name)
+                        .setMediaType(MediaMetadata.MEDIA_TYPE_RADIO_STATION).build();
+                MediaItem item = new MediaItem.Builder().setMediaId("radio:" + UUID.randomUUID())
+                        .setUri(uri).setMediaMetadata(metadata)
+                        .setRequestMetadata(new MediaItem.RequestMetadata.Builder().setMediaUri(uri).build()).build();
+                controller.setMediaItem(item);
+                resume(controller);
+                return;
+            case "stop":
+                if (RadioPlayback.isRadio(controller.getCurrentMediaItem())) {
+                    controller.stop();
+                    controller.clearMediaItems();
+                }
+                return;
+            default:
+                throw new IllegalArgumentException("Unknown radio action");
         }
     }
 
@@ -239,7 +280,7 @@ final class PodcastBridge {
 
     private JSONObject snapshot(Player controller) throws JSONException {
         MediaItem current = controller.getCurrentMediaItem();
-        if (current == null || PodcastPlaybackService.isAudius(current)) {
+        if (!PodcastPlaybackService.isPodcast(current)) {
             JSONObject last = PodcastPlaybackService.last(activity);
             return last == null ? new JSONObject() : last;
         }
@@ -255,6 +296,22 @@ final class PodcastBridge {
                 .put("title", current.mediaMetadata.title).put("artist", current.mediaMetadata.artist)
                 .put("page", current.requestMetadata.mediaUri.toString());
         return playbackState(controller, "track").put("track", track);
+    }
+
+    private static JSONObject radioSnapshot(Player controller) throws JSONException {
+        MediaItem current = controller.getCurrentMediaItem();
+        if (!RadioPlayback.isRadio(current)) return null;
+        Uri primary = current.requestMetadata.mediaUri;
+        if (primary == null) return null;
+        JSONObject station = new JSONObject().put("name", current.mediaMetadata.title)
+                .put("url", primary.toString());
+        int state = controller.getPlaybackState();
+        String status;
+        if (controller.isPlaying()) status = "live";
+        else if (controller.getPlayWhenReady()) status = "buffering";
+        else if (state == Player.STATE_IDLE || state == Player.STATE_ENDED) status = "unavailable";
+        else status = "paused";
+        return new JSONObject().put("station", station).put("status", status);
     }
 
     private static JSONObject playbackState(Player controller, String item) throws JSONException {
