@@ -20,8 +20,7 @@
   --sage: #e7ebdc;
   --ink: #1d2c22;
   --spruce: #28523a;
-  --deep: #202f25;
-  --muted: #46564a;
+  --muted: #39483e;
   --rule: #aab6a5;
   --focus: #1a694b;
   --serif: "Instrument Serif", Georgia, serif;
@@ -86,12 +85,13 @@ h3 { font-size: clamp(1.25rem, 2.2vw, 1.65rem); line-height: 1.18; letter-spacin
 .hero { display: grid; align-items: center; min-height: calc(100svh - var(--nav-height)); }
 .hero-grid {
   display: grid;
-  grid-template-columns: minmax(0, .86fr) minmax(0, 1.14fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: clamp(1.9rem, 5vw, 4.75rem);
+  gap: 1.5rem;
   padding-block: clamp(2.25rem, 7vh, 6.5rem);
 }
 .hero-text { display: grid; gap: clamp(1.15rem, 2.9vw, 1.7rem); }
+.hero-text h1 { max-width: 13ch; }
 .hero-lead { max-width: 30rem; color: var(--muted); font-size: clamp(1.02rem, 1.6vw, 1.22rem); }
 .actions { display: flex; align-items: stretch; flex-wrap: wrap; gap: .7rem; }
 .button {
@@ -132,12 +132,12 @@ h3 { font-size: clamp(1.25rem, 2.2vw, 1.65rem); line-height: 1.18; letter-spacin
 .workspace { display: grid; align-items: center; min-height: 100svh; border-block: 1px solid var(--rule); background: var(--sage); }
 .workspace-grid {
   display: grid;
-  grid-template-columns: minmax(0, .72fr) minmax(0, 1.28fr);
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   align-items: center;
-  gap: clamp(2rem, 6vw, 6rem);
+  gap: 1.5rem;
   padding-block: clamp(3rem, 10vh, 7rem);
 }
-.workspace-copy { display: grid; gap: 1.6rem; }
+.workspace-copy { display: grid; max-width: 31rem; gap: 1.6rem; }
 .tour-tabs { display: flex; flex-wrap: wrap; gap: .5rem; }
 .tour-tabs button {
   min-height: 2.75rem;
@@ -161,11 +161,9 @@ h3 { font-size: clamp(1.25rem, 2.2vw, 1.65rem); line-height: 1.18; letter-spacin
 .tour-copy { display: grid; gap: .45rem; }
 .tour-copy p { max-width: 35rem; color: var(--muted); }
 .tour-frame {
-  display: grid;
-  min-height: 16rem;
+  position: relative;
+  min-height: 21rem;
   aspect-ratio: 4 / 3;
-  place-items: center;
-  padding: .55rem;
   overflow: hidden;
   border: 1px solid #506454;
   border-radius: 1.08rem;
@@ -173,30 +171,25 @@ h3 { font-size: clamp(1.25rem, 2.2vw, 1.65rem); line-height: 1.18; letter-spacin
   box-shadow: 0 1.05rem 2.55rem -1.4rem #1d302670;
 }
 .tour-frame img {
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: min(32rem, 55vw);
+  position: absolute;
+  inset: .55rem;
+  width: calc(100% - 1.1rem);
+  height: calc(100% - 1.1rem);
   object-fit: contain;
   border-radius: .62rem;
 }
 
-.install { display: grid; align-items: center; min-height: min(100svh, 52rem); background: var(--deep); color: var(--paper); }
-.install-inner { display: grid; justify-items: start; gap: 1.55rem; padding-block: clamp(4.5rem, 12vh, 8rem); }
-.install h2 { max-width: 11ch; }
-.install p { max-width: 34rem; color: #d3ddce; font-size: 1.12rem; }
-.install .button-primary { background: #c7dfbd; color: var(--ink); }
-.install .button-primary:hover { background: #dfebd7; }
-.install .button-secondary { border-color: #a9b9a7; }
-.install :focus-visible { outline-color: #c7dfbd; }
-footer { background: var(--paper); }
+.install-inner { display: grid; justify-items: start; gap: 1.55rem; padding-block: clamp(4rem, 11vh, 7rem); }
+.install h2 { max-width: 16ch; }
+.install p { max-width: 34rem; color: var(--muted); font-size: 1.12rem; }
+.closing { border-block-start: 1px solid var(--rule); }
 
 @media (max-width: 53.75rem) {
   .hero-grid, .workspace-grid { grid-template-columns: minmax(0, 1fr); }
   .hero-grid { max-width: 40rem; }
+  .workspace-grid { gap: 2rem; }
   .hero-text, .workspace-copy { max-width: 34rem; }
   .app-frame img { max-height: min(52vw, 32rem); object-fit: contain; background: #171d17; }
-  .tour-frame img { max-height: min(30rem, 72vw); }
 }
 
 @media (max-width: 31rem) {
@@ -207,7 +200,7 @@ footer { background: var(--paper); }
   .hero-grid .actions, .install .actions { display: grid; grid-template-columns: minmax(0, 1fr); width: 100%; }
   .workspace-grid { gap: 1.8rem; }
   .workspace-copy { gap: 1.1rem; }
-  .tour-frame { min-height: 13.5rem; }
+  #plan-panel .tour-frame { min-height: 13.5rem; }
 }
 
 @media (prefers-reduced-motion: no-preference) {

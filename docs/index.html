@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-type="software" data-radius="round" data-buttons="solid" data-motion="on">
+<html lang="en" data-type="software" data-radius="round" data-buttons="solid">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -12,7 +12,7 @@
   <meta property="og:title" content="SmartBot · Personal workspace for daily routines">
   <meta property="og:description" content="Read, listen, and plan 15–30 minutes around what matters to you.">
   <meta property="og:image" content="https://trinamntn08.github.io/SmartBot/site-assets/workspace.webp">
-  <meta property="og:image:alt" content="SmartBot Workspace with the Books card open for browsing">
+  <meta property="og:image:alt" content="SmartBot Workspace with Books, News, and Languages cards">
   <meta name="twitter:card" content="summary_large_image">
   <link rel="icon" href="./site-assets/smartbot-favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="./site.css">
@@ -20,7 +20,7 @@
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
-  <header class="masthead">
+  <header class="nav masthead">
     <div class="wrap masthead-inner">
       <a class="brand" href="./" aria-label="SmartBot homepage">
         <img src="./site-assets/smartbot-favicon.svg" alt="" width="34" height="34">
@@ -34,7 +34,7 @@
     </div>
   </header>
 
-  <main id="main">
+  <main id="main" tabindex="-1">
     <section class="hero" aria-labelledby="heading" data-enter>
       <div class="wrap hero-grid">
         <div class="hero-text">
@@ -51,7 +51,7 @@
       </div>
     </section>
 
-    <section class="workspace" id="workspace" aria-labelledby="workspace-title" data-moment="tabs-tour">
+    <section class="workspace" id="workspace" aria-labelledby="workspace-title">
       <div class="wrap workspace-grid">
         <div class="workspace-copy">
           <h2 id="workspace-title">Your day in SmartBot</h2>
@@ -72,7 +72,7 @@
               <h3>A reading plan you can edit</h3>
               <p>Choose how much time to spend, adjust your plan, and see what you read or listened to in Today.</p>
             </div>
-            <div class="tour-frame"><img src="./site-assets/today.webp" alt="Today showing sample reading activity and an open 20-minute reading plan" width="780" height="490" loading="lazy"></div>
+            <div class="tour-frame"><img src="./site-assets/today.webp" alt="Today showing sample activity of 12 minutes and eight pages read" width="780" height="490" loading="lazy"></div>
           </article>
           <article id="books-panel" role="tabpanel" aria-labelledby="books-tab" tabindex="0" hidden>
             <div class="tour-copy">
@@ -104,7 +104,7 @@
     </section>
   </main>
 
-  <footer>
+  <footer class="closing">
     <div class="wrap footer-inner">
       <a class="brand" href="./" aria-label="SmartBot homepage">
         <img src="./site-assets/smartbot-favicon.svg" alt="" width="34" height="34">

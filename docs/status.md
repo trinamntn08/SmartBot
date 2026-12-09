@@ -45,7 +45,7 @@ Last updated December 9, 2026.
 
 ## Project homepage
 
-December 9, 2026. Reworked the GitHub README as a project overview and moved the detailed setup and feature instructions to the [SmartBot guide](guide.md). Added a static homepage under `docs/` with screenshots captured from the published app using sample data. The homepage links to the verified Android build and the setup guide. Local link checks, JavaScript syntax, homepage copy lint, all 58 web tests, and all 20 Python tests passed. GitHub Pages and responsive browser verification are pending.
+December 9, 2026. Reworked the GitHub README as a project overview and moved the detailed setup and feature instructions to the [SmartBot guide](guide.md). Published the [SmartBot homepage](https://trinamntn08.github.io/SmartBot/) from `main` under `docs/` and added it to the repository's About panel. The homepage uses app screenshots with sample data and links to the verified Android build and the setup guide. Verified the live deployment, downloads and links, and tested the feature tabs and keyboard navigation at widths from 320 to 1440 pixels. Follow-up styling aligns the desktop sections, improves text contrast, and fits the portrait screenshots within their frames. Local link checks, JavaScript syntax, homepage copy lint, all 58 web tests, and all 20 Python tests passed.
 
 ## Web app verification
 
