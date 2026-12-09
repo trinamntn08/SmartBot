@@ -1,0 +1,117 @@
+<!doctype html>
+<html lang="en" data-type="software" data-radius="round" data-buttons="solid" data-motion="on">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="page-type" content="software">
+  <meta name="site-kind" content="software">
+  <meta name="theme-color" content="#f6f7ed">
+  <title>SmartBot · Personal workspace for daily routines</title>
+  <meta name="description" content="An editable daily plan, an offline book library, and a place for news, listening, and market watchlists.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="SmartBot · Personal workspace for daily routines">
+  <meta property="og:description" content="Read, listen, and plan 15–30 minutes around what matters to you.">
+  <meta property="og:image" content="https://trinamntn08.github.io/SmartBot/site-assets/workspace.webp">
+  <meta property="og:image:alt" content="SmartBot Workspace with the Books card open for browsing">
+  <meta name="twitter:card" content="summary_large_image">
+  <link rel="icon" href="./site-assets/smartbot-favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="./site.css">
+  <script src="./site.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <a class="brand" href="./" aria-label="SmartBot homepage">
+        <img src="./site-assets/smartbot-favicon.svg" alt="" width="34" height="34">
+        SmartBot
+      </a>
+      <nav aria-label="Main navigation">
+        <a href="#workspace">Workspace</a>
+        <a href="#install">Install</a>
+        <a href="https://github.com/trinamntn08/SmartBot">GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="heading" data-enter>
+      <div class="wrap hero-grid">
+        <div class="hero-text">
+          <h1 id="heading">A personal workspace for daily routines</h1>
+          <p class="hero-lead">Start with an editable 15–30 minute plan, then pick up your book, catch the headlines, or keep the radio on.</p>
+          <div class="actions">
+            <a class="button button-primary" href="https://drive.google.com/file/d/1W-iLgTDosXWXDUJYj5S3yhVWbGhWMyhv/view">Get the Android APK</a>
+            <a class="button button-secondary" href="#workspace">See the workspace</a>
+          </div>
+        </div>
+        <div class="app-frame" data-visual>
+          <img src="./site-assets/workspace.webp" alt="SmartBot Workspace in dark mode, with Books, News, and Languages cards" width="820" height="636" fetchpriority="high">
+        </div>
+      </div>
+    </section>
+
+    <section class="workspace" id="workspace" aria-labelledby="workspace-title" data-moment="tabs-tour">
+      <div class="wrap workspace-grid">
+        <div class="workspace-copy">
+          <h2 id="workspace-title">Your day in SmartBot</h2>
+          <div class="tour-tabs" role="tablist" aria-label="SmartBot features">
+            <button type="button" id="plan-tab" role="tab" aria-selected="true" aria-controls="plan-panel">Plan</button>
+            <button type="button" id="books-tab" role="tab" aria-selected="false" aria-controls="books-panel" tabindex="-1">Books</button>
+            <button type="button" id="listen-tab" role="tab" aria-selected="false" aria-controls="listen-panel" tabindex="-1">Listen</button>
+          </div>
+          <dl class="workspace-tools">
+            <div><dt>News</dt><dd>Follow headlines in English, French, and Vietnamese. Save articles for offline reading.</dd></div>
+            <div><dt>Markets</dt><dd>Build a watchlist of stocks, indices, and crypto. Open a row for its price chart.</dd></div>
+            <div><dt>Assistant</dt><dd>Send a question to Google Search, or connect an AI provider in the local browser preview.</dd></div>
+          </dl>
+        </div>
+        <div class="tour">
+          <article id="plan-panel" role="tabpanel" aria-labelledby="plan-tab" tabindex="0">
+            <div class="tour-copy">
+              <h3>A reading plan you can edit</h3>
+              <p>Choose how much time to spend, adjust your plan, and see what you read or listened to in Today.</p>
+            </div>
+            <div class="tour-frame"><img src="./site-assets/today.webp" alt="Today showing sample reading activity and an open 20-minute reading plan" width="780" height="490" loading="lazy"></div>
+          </article>
+          <article id="books-panel" role="tabpanel" aria-labelledby="books-tab" tabindex="0" hidden>
+            <div class="tour-copy">
+              <h3>Your books, ready offline</h3>
+              <p>Import a PDF or text file, adjust the view, and return to your saved page. Android can recognize text in scanned PDFs.</p>
+            </div>
+            <div class="tour-frame"><img src="./site-assets/books.webp" alt="A sample text file open in the SmartBot book reader" width="410" height="700" loading="lazy"></div>
+          </article>
+          <article id="listen-panel" role="tabpanel" aria-labelledby="listen-tab" tabindex="0" hidden>
+            <div class="tour-copy">
+              <h3>Radio, podcasts, and music</h3>
+              <p>Tune in to live radio, follow podcasts, or stream Audius tracks. Android radio keeps playing while you use other apps.</p>
+            </div>
+            <div class="tour-frame"><img src="./site-assets/radio.webp" alt="Radio tab with franceinfo, France Inter, and France Culture" width="410" height="700" loading="lazy"></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="install" id="install" aria-labelledby="install-title">
+      <div class="wrap install-inner">
+        <h2 id="install-title">SmartBot on Android and the web</h2>
+        <p>Install the test build on Android 8 or later, or run the browser app locally. Your imported books and reading progress stay on your device.</p>
+        <div class="actions">
+          <a class="button button-primary" href="https://drive.google.com/file/d/1W-iLgTDosXWXDUJYj5S3yhVWbGhWMyhv/view">Get the Android APK</a>
+          <a class="button button-secondary" href="https://github.com/trinamntn08/SmartBot/blob/main/docs/guide.md">Read the setup guide</a>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="wrap footer-inner">
+      <a class="brand" href="./" aria-label="SmartBot homepage">
+        <img src="./site-assets/smartbot-favicon.svg" alt="" width="34" height="34">
+        SmartBot
+      </a>
+      <a href="https://github.com/trinamntn08/SmartBot">View on GitHub</a>
+    </div>
+  </footer>
+</body>
+</html>

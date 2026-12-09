@@ -43,6 +43,10 @@ Last updated December 9, 2026.
 - The repository owner grants standing approval for routine GitHub updates within requested SmartBot tasks, including publishing verified changes to `main`. [Agent instructions](../AGENTS.md#working-practices)
 - The [personal workspace plan](plans/personal-workspace.md) expands the scope to in-app reading, GPT questions by text and voice, and news. The daily plan remains available as part of the workspace.
 
+## Project homepage
+
+December 9, 2026. Reworked the GitHub README as a project overview and moved the detailed setup and feature instructions to the [SmartBot guide](guide.md). Added a static homepage under `docs/` with screenshots captured from the published app using sample data. The homepage links to the verified Android build and the setup guide. Local link checks, JavaScript syntax, homepage copy lint, all 58 web tests, and all 20 Python tests passed. GitHub Pages and responsive browser verification are pending.
+
 ## Web app verification
 
 December 9, 2026. Reproduced the Markets issue on Android 15. Opening NVIDIA hid the watchlist without adding a history entry, so Android Back returned to Workspace. Markets charts and Podcast screens now use shared session history, and Listen records the specific tab that was opened. Removed the Markets **Watchlist** button. All 58 web and 20 Python tests passed, including history traversal and edge swipe checks.

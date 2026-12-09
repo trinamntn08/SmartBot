@@ -2,6 +2,7 @@
 
 | Document | Use it for |
 | --- | --- |
+| [SmartBot guide](guide.md) | Install the Android APK, run the browser preview, and configure the features you use. |
 | [Current status](status.md) | See what exists, what has been verified, and where to resume. |
 | [Product and development plan](product-plan.md) | Read the product requirements, daily planning rules, web architecture, and roadmap. |
 | [Runtime architecture](product-plan.md#architecture) | Find module ownership, runtime entry points, local storage, and cache behavior. |
