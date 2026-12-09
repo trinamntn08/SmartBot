@@ -28,7 +28,7 @@ Tap **+** beside **Books** to pick a PDF or text file. On Android, select **Driv
 - On Android, conversion uses offline optical character recognition (OCR) for Latin-script text on pages without selectable text. To convert a scanned book in a browser, run OCR first and import the resulting PDF. In the Books library, the **⋯** menu saves the original PDF or the converted EPUB.
 - For a text file, use UTF-8 or UTF-16 with a byte order mark. Book imports have no fixed size limit in SmartBot. Very large files depend on available device memory and storage.
 
-SmartBot shows your most recently opened book first. Tap its row to resume in your last-used mode at your saved place. Use **Previous** and **Next** below the page. On a phone, swipe left anywhere on the reading page to go forward or swipe right to go back. This works at any PDF zoom level. Drag up or down with one finger to scroll within a zoomed PDF, or drag with two fingers to pan in any direction. Conversion and reading work offline after import and the app’s initial load.
+SmartBot shows your most recently opened book first. Tap its row to resume in your last-used mode at your saved place. Use **Previous** and **Next** below the page. On a phone, swipe left on the reading page for the next page or right for the previous page. Swipe right from the left edge to return to the previous SmartBot screen. Page turns work at any PDF zoom level. Drag up or down with one finger to scroll within a zoomed PDF, or drag with two fingers to pan in any direction. Conversion and reading work offline after import and the app’s initial load.
 
 Select **SmartBot** in the top bar to return to the homepage. Select the three-dot button for more sections and Settings.
 
@@ -48,7 +48,7 @@ Tap a Tuổi Trẻ headline to open the publisher’s full article with its orig
 
 ## Markets
 
-Open **Workspace → Markets** to see your watchlist with the last available price and change from the prior close. Tap a row to open its chart, then tap **Watchlist** to return. Use **Add symbol** to find U.S. stocks and ETFs, Vietnamese listings, selected Euronext stocks and indices, or USD crypto pairs such as `ETH/USD`. Vietnamese names work with or without accents. Tap **Add** in the search results to save a symbol. Tap **Remove** in its chart to take it off the watchlist. The watchlist and downloaded prices stay on this device.
+Open **Workspace → Markets** to see your watchlist with the last available price and change from the prior close. Tap a row to open its chart. Swipe right from the left edge, or use Android or browser Back, to return to the watchlist. Use **Add symbol** to find U.S. stocks and ETFs, Vietnamese listings, selected Euronext stocks and indices, or USD crypto pairs such as `ETH/USD`. Vietnamese names work with or without accents. Tap **Add** in the search results to save a symbol. Tap **Remove** in its chart to take it off the watchlist. The watchlist and downloaded prices stay on this device.
 
 Press and hold a watchlist row, then drag it above or below another symbol. A translucent copy follows your finger or pointer, and the insertion line shows where the row will land. With a keyboard, focus a row and press **Alt+↑** or **Alt+↓**. The order stays saved on this device.
 

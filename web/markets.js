@@ -4,6 +4,7 @@ import { marketRepository } from './market-repository.js';
 import { marketQuote, renderMarketQuote, renderPriceChart } from './market-chart.js';
 import { defaultMarkets, searchMarkets } from './market-symbols.js';
 import { enableWatchlistReordering } from './market-watchlist-reorder.js';
+import { screenHistory } from './navigation.js';
 
 const ranges = [
   ['4h', '4h', '4 hours'], ['1d', '1D', '1 day'],
@@ -81,7 +82,6 @@ export function renderMarkets(view, focusHeading) {
         <ul class="market-watchlist-items" role="list"></ul>
       </div>
     </section>
-    <button type="button" class="market-back" hidden><span aria-hidden="true">←</span> Watchlist</button>
     <section class="market-panel" aria-labelledby="market-instrument-name" hidden>
       <header class="market-instrument-row">
         <div class="market-instrument">
@@ -126,7 +126,6 @@ export function renderMarkets(view, focusHeading) {
   const items = watchlist.querySelector('.market-watchlist-items');
   const reorderStatus = watchlist.querySelector('.market-reorder-status');
   const add = watchlist.querySelector('.market-add');
-  const back = view.querySelector('.market-back');
   const empty = view.querySelector('.market-empty');
   const search = view.querySelector('.market-search');
   const searchInput = search.querySelector('input');
@@ -146,12 +145,14 @@ export function renderMarkets(view, focusHeading) {
   const link = panel.querySelector('.market-link');
   const controller = new AbortController();
   const { signal } = controller;
+  const screens = screenHistory(restoreScreen, signal);
   let prices;
   let chartLoad;
   let watchlistRefresh;
   let quoteTimer;
   let searchRequest;
   let selected;
+  let returnFocus;
   let rows = new Map();
   let matches = [];
 
@@ -188,7 +189,7 @@ export function renderMarkets(view, focusHeading) {
     mark.dataset.kind = listing.market === 'Crypto' ? 'crypto' : listing.currency === 'points' ? 'index' : 'equity';
     label.textContent = listing.label;
     detail.textContent = listing.name === listing.label ? listing.market : listing.name;
-    button.addEventListener('click', () => openListing(row));
+    button.addEventListener('click', () => screens.open(listing.symbol));
     drawRow(row);
     return row;
   }
@@ -312,7 +313,7 @@ export function renderMarkets(view, focusHeading) {
     const { symbol, label } = listing;
     const existing = rows.get(symbol);
     if (existing) {
-      openListing(existing);
+      screens.open(symbol);
       return;
     }
     searchRequest?.abort();
@@ -346,11 +347,16 @@ export function renderMarkets(view, focusHeading) {
     }
   }
 
+  function restoreScreen(symbol) {
+    const row = rows.get(symbol);
+    if (row) openListing(row);
+    else if (selected) showWatchlist(returnFocus ?? selected.button);
+  }
+
   function openListing(row) {
     toggleSearch(false);
     selected = row;
     watchlist.hidden = true;
-    back.hidden = false;
     panel.hidden = false;
     panel.querySelector('details').open = false;
     void load();
@@ -361,12 +367,12 @@ export function renderMarkets(view, focusHeading) {
 
   function showWatchlist(focus) {
     selected = undefined;
+    returnFocus = undefined;
     chartLoad = undefined;
     prices = undefined;
     panel.hidden = true;
-    back.hidden = true;
     watchlist.hidden = false;
-    focus.focus();
+    focus.focus({ preventScroll: true });
   }
 
   async function refreshTrade(row) {
@@ -481,7 +487,6 @@ export function renderMarkets(view, focusHeading) {
     void load(true);
   }
 
-  back.addEventListener('click', () => showWatchlist(selected.button));
   add.addEventListener('click', () => {
     toggleSearch(search.hidden);
     if (search.hidden) add.focus();
@@ -503,9 +508,9 @@ export function renderMarkets(view, focusHeading) {
       status.textContent = 'This device could not update your watchlist.';
       return;
     }
-    const focus = (row.item.nextElementSibling ?? row.item.previousElementSibling)?.firstElementChild;
+    returnFocus = (row.item.nextElementSibling ?? row.item.previousElementSibling)?.firstElementChild ?? add;
     setListings();
-    showWatchlist(focus ?? add);
+    screens.back();
   });
   period.addEventListener('click', (event) => {
     const button = event.target.closest('button');
@@ -533,7 +538,8 @@ export function renderMarkets(view, focusHeading) {
   document.addEventListener('visibilitychange', onTradeVisibilityChange);
   setListings();
   enableWatchlistReordering(items, moveListing, signal);
-  if (focusHeading) view.querySelector('h1').focus();
+  if (rows.has(screens.current())) restoreScreen(screens.current());
+  else if (focusHeading) view.querySelector('h1').focus();
   refreshWatchlist();
   return () => {
     controller.abort();

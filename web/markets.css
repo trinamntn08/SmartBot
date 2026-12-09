@@ -16,7 +16,7 @@ main[data-page="markets"] {
 }
 .market-watchlist-header h2 { margin: 0; font-size: clamp(1.15rem, 3.8vw, 1.5rem); }
 
-.market-add, .market-back {
+.market-add {
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
@@ -29,8 +29,7 @@ main[data-page="markets"] {
   font-size: 0.85rem;
   font-weight: 650;
 }
-.market-add span, .market-back span { font-size: 1.15em; line-height: 1; }
-.market-back { margin-block-end: 0.65rem; }
+.market-add span { font-size: 1.15em; line-height: 1; }
 
 .market-watchlist-quotes {
   border: 1px solid var(--line);

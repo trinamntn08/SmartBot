@@ -1,6 +1,7 @@
 import { hasNativePodcastPlayer, nativePodcast } from './podcast-native.js';
 import { franceinfo, loadPodcast, searchPodcasts } from './podcast-provider.js';
 import { listenHeader } from './listen-header.js';
+import { screenHistory } from './navigation.js';
 
 function element(tag, text, className) {
   const node = document.createElement(tag);
@@ -95,9 +96,10 @@ export function renderPodcasts(view, repository, player, focus) {
   const searchForm = panel.querySelector('#podcast-search');
   const queryInput = searchForm.elements.query;
   const find = panel.querySelector('[data-listen-search]');
+  const lifecycle = new AbortController();
+  const screens = screenHistory(restoreScreen, lifecycle.signal);
   find.hidden = false;
   let follows = [];
-  let selected;
   let discovery;
   let showTrigger;
 
@@ -151,27 +153,11 @@ export function renderPodcasts(view, repository, player, focus) {
   }
 
   function showDetails(show, moveFocus = false) {
-    selected = show;
     const followed = follows.find(entry => entry.feedUrl === show.feedUrl);
     const card = element('section', '', 'podcast-show-panel');
     const heading = element('h2', show.title);
     heading.tabIndex = -1;
-    const hasResults = resultList.childElementCount > 0;
-    const back = iconButton(hasResults ? 'Back to results' : 'Back to shows', 'back', () => {
-      discovery?.abort();
-      detail.hidden = true;
-      selected = undefined;
-      status.textContent = '';
-      announcement.textContent = '';
-      results.hidden = !hasResults;
-      shelves.hidden = hasResults;
-      if (hasResults) {
-        showDiscovery(true);
-        results.querySelector('h2').focus();
-      } else {
-        (showTrigger?.getClientRects().length ? showTrigger : find).focus();
-      }
-    });
+    const back = iconButton(screens.current()?.backLabel ?? 'Back to shows', 'back', screens.back);
     back.classList.add('quiet', 'podcast-show-back');
     card.append(back, heading, element('p', show.publisher, 'podcast-notice'));
     const actions = element('div', '', 'actions');
@@ -180,7 +166,7 @@ export function renderPodcasts(view, repository, player, focus) {
       else await repository.saveShow(show);
       await showLibrary();
       if (!card.isConnected || detail.hidden) return;
-      showDetails(follows.find(entry => entry.feedUrl === show.feedUrl) ?? show, true);
+      updateDetails(follows.find(entry => entry.feedUrl === show.feedUrl) ?? show);
       announcement.textContent = followed ? 'Show unfollowed.' : 'Show followed.';
     }, trigger));
     follow.classList.add('quiet');
@@ -217,6 +203,59 @@ export function renderPodcasts(view, repository, player, focus) {
     if (moveFocus) heading.focus();
   }
 
+  function viewShow(show, trigger) {
+    const previous = screens.current();
+    showTrigger = trigger;
+    const backLabel = previous?.show ? 'Back to previous show' : previous?.query ? 'Back to results' : 'Back to shows';
+    screens.open({ show, backLabel });
+  }
+
+  function updateDetails(show) {
+    screens.replace({ ...screens.current(), show });
+  }
+
+  function restoreScreen(screen, moveFocus = true) {
+    discovery?.abort();
+    status.textContent = '';
+    announcement.textContent = '';
+    if (screen?.show) {
+      showDetails(follows.find(show => show.feedUrl === screen.show.feedUrl) ?? screen.show, moveFocus);
+      return;
+    }
+    detail.hidden = true;
+    detail.replaceChildren();
+    if (screen?.query) {
+      showDiscovery(true);
+      queryInput.value = screen.query;
+      renderResults(screen.shows);
+      if (moveFocus) results.querySelector('h2').focus();
+    } else {
+      showDiscovery(false);
+      queryInput.value = '';
+      resultList.replaceChildren();
+      results.hidden = true;
+      shelves.hidden = false;
+      if (moveFocus) (showTrigger?.getClientRects().length ? showTrigger : find).focus();
+    }
+  }
+
+  function renderResults(shows) {
+    const list = element('ul', '', 'podcast-list');
+    list.setAttribute('role', 'list');
+    for (const show of shows) {
+      const row = element('li');
+      const copy = element('div', '', 'podcast-row-copy');
+      copy.append(element('strong', show.title), element('p', show.publisher, 'podcast-notice'));
+      const open = iconButton(`Episodes for ${show.title}`, 'episodes', trigger => openShow(show.feedUrl, trigger));
+      open.classList.add('quiet');
+      row.append(copy, open);
+      list.append(row);
+    }
+    resultList.replaceChildren(list);
+    results.hidden = false;
+    shelves.hidden = true;
+  }
+
   async function showLibrary() {
     follows = await repository.shows();
     if (!panel.isConnected) return;
@@ -233,10 +272,7 @@ export function renderPodcasts(view, repository, player, focus) {
       const copy = element('div', '', 'podcast-row-copy');
       copy.append(element('strong', show.title), element('p', show.publisher, 'podcast-notice'));
       const open = iconButton(`Episodes for ${show.title}`, 'episodes', () => {
-        discovery?.abort();
-        status.textContent = '';
-        showTrigger = open;
-        showDetails(show, true);
+        viewShow(show, open);
       });
       open.classList.add('quiet');
       row.append(copy);
@@ -269,9 +305,10 @@ export function renderPodcasts(view, repository, player, focus) {
       const feedForm = trigger?.form;
       const fromRss = feedForm?.matches('[data-podcast-feed]');
       if (fromRss) feedForm.closest('details').open = false;
-      if (!refresh) showTrigger = fromRss ? find : trigger;
-      announcement.textContent = refresh ? 'Episodes refreshed.' : '';
-      showDetails(show, fromRss || selected?.feedUrl !== show.feedUrl || refresh);
+      if (refresh) {
+        updateDetails(show);
+        announcement.textContent = 'Episodes refreshed.';
+      } else viewShow(show, fromRss ? find : trigger);
     }, trigger);
   }
 
@@ -291,6 +328,10 @@ export function renderPodcasts(view, repository, player, focus) {
   panel.querySelector('.podcast-example').append(suggested);
   function toggleSearch() {
     const opening = searchForm.hidden;
+    if (!opening && screens.current()?.query) {
+      screens.back();
+      return;
+    }
     showDiscovery(opening);
     if (opening) queryInput.focus();
     else {
@@ -321,47 +362,24 @@ export function renderPodcasts(view, repository, player, focus) {
     void openShow(event.currentTarget.elements.url.value.trim(), event.submitter);
   });
   panel.querySelector('[data-clear-search]').addEventListener('click', () => {
-    discovery?.abort();
-    queryInput.value = '';
-    resultList.replaceChildren();
-    results.hidden = true;
-    shelves.hidden = false;
-    status.textContent = '';
-    queryInput.focus();
+    screens.back();
   });
   searchForm.addEventListener('submit', event => {
     event.preventDefault();
     const query = queryInput.value.trim();
     if (!query) return;
-    results.hidden = true;
-    resultList.replaceChildren();
-    detail.hidden = true;
-    detail.replaceChildren();
-    selected = undefined;
-    shelves.hidden = false;
     void discover('Searching for shows…', async signal => {
       const { shows, limited } = await searchPodcasts(query, signal);
       if (signal.aborted || !panel.isConnected) return;
-      announcement.textContent = limited ? 'Full search is unavailable.' : 'Search complete.';
       if (!shows.length) {
         status.textContent = limited ? 'Search is unavailable. Try an RSS link.' : 'No podcasts found.';
+        announcement.textContent = limited ? 'Full search is unavailable.' : 'Search complete.';
         return;
       }
-      const list = element('ul', '', 'podcast-list');
-      list.setAttribute('role', 'list');
-      for (const show of shows) {
-        const row = element('li');
-        const copy = element('div', '', 'podcast-row-copy');
-        copy.append(element('strong', show.title), element('p', show.publisher, 'podcast-notice'));
-        const open = iconButton(`Episodes for ${show.title}`, 'episodes', trigger => openShow(show.feedUrl, trigger));
-        open.classList.add('quiet');
-        row.append(copy, open);
-        list.append(row);
-      }
-      resultList.replaceChildren(list);
-      results.hidden = false;
-      shelves.hidden = true;
-      results.querySelector('h2').focus();
+      const screen = { query, shows };
+      if (screens.current()?.query) screens.replace(screen);
+      else screens.open(screen);
+      announcement.textContent = limited ? 'Full search is unavailable.' : 'Search complete.';
     }, event.submitter);
   });
 
@@ -379,8 +397,12 @@ export function renderPodcasts(view, repository, player, focus) {
     continuePanel.replaceChildren(artwork, copy, resume);
   });
   player.connect();
-  void run(showLibrary);
+  void run(async () => {
+    await showLibrary();
+    if (panel.isConnected && screens.current()) restoreScreen(screens.current(), focus);
+  });
   return () => {
+    lifecycle.abort();
     unsubscribe();
     discovery?.abort();
   };

@@ -2,9 +2,9 @@ importScripts('./vendor/pdfjs/cache-files.js');
 
 // The local preview fingerprints the web files. Bump the fallback for static hosts.
 const cachePrefix = `smartbot:${self.registration.scope}:`;
-const cacheName = `${cachePrefix}${self.smartBotPreviewRevision ?? 'v114'}`;
+const cacheName = `${cachePrefix}${self.smartBotPreviewRevision ?? 'v115'}`;
 const files = [
-  'index.html', 'version.txt', 'appearance.js', 'appearance.css', 'styles.css', 'assistant.css', 'app.js', 'routes.js', 'html.js', 'planner.js', 'repository.js',
+  'index.html', 'version.txt', 'appearance.js', 'appearance.css', 'styles.css', 'assistant.css', 'app.js', 'routes.js', 'navigation.js', 'html.js', 'planner.js', 'repository.js',
   'today.css', 'today.js', 'activity.js', 'activity-repository.js',
   'markets.css', 'markets.js', 'market-chart.js', 'market-provider.js', 'market-repository.js', 'assets/markets.webp',
   'market-archive.js', 'market-crypto.js', 'market-symbols.js', 'vendor/market-parquet/parquet.js',

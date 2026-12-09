@@ -1,4 +1,5 @@
 import { resolveRoute } from './routes.js';
+import { enableBackSwipe } from './navigation.js';
 import { escapeHtml } from './html.js';
 import { defaultBudget, ensurePlan, localDay, recentPlans, savePreferences, updateReading } from './planner.js';
 import { openRepository } from './repository.js';
@@ -171,6 +172,9 @@ function render(focusHeading = false) {
   const {
     page, section, listenPage, isLibrary, bookId, storyUrl, fromSaved, isSavedNews, editWorkspace,
   } = resolveRoute(location.hash, listeningPage);
+  if (listenPage && location.hash !== `#${listenPage}`) {
+    history.replaceState(history.state, '', `#${listenPage}`);
+  }
   view.dataset.page = page;
   updateDateTimer();
   podcastPlayer.setScreen(page === 'podcasts', bookId === undefined);
@@ -344,7 +348,9 @@ function nativePlaybackChanged() {
 }
 
 navOverflow.addEventListener('click', (event) => {
-  if (event.target.closest('a')) {
+  const link = event.target.closest('a');
+  if (link) {
+    if (link.hash === '#listen' && view.dataset.page === listeningPage('listen')) event.preventDefault();
     navOverflow.open = false;
     navToggle.focus();
   }
@@ -371,6 +377,7 @@ window.addEventListener('hashchange', () => {
     refreshOnDateChange();
   }
 });
+enableBackSwipe();
 function refreshNewsConnection() {
   if (routine && view.dataset.page === 'news') render();
 }
@@ -419,8 +426,8 @@ try {
     podcastPlayer.pause();
     radioPlayer.close();
   });
-  if (!location.hash && marketRepository.wasOpen()) {
-    history.replaceState(null, '', '#markets');
+  if (!location.hash) {
+    history.replaceState(history.state, '', marketRepository.wasOpen() ? '#markets' : '#workspace');
   }
   await refresh();
 } catch {

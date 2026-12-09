@@ -2,6 +2,7 @@ import { loadReaderPreferences, saveReaderPreferences, saveBookPosition } from '
 import { localDay } from './planner.js';
 import { pageStarts } from './book-pagination.js';
 import { pdfZoomLevels, renderPdfPages } from './pdf-reader.js';
+import { startsAtBackEdge } from './navigation.js';
 
 const textSizes = [85, 100, 115, 130, 150, 175, 200];
 
@@ -371,7 +372,7 @@ function configurePageSwipe(page, canSwipe, turnPage, signal) {
     if (event.touches.length || !touch || !document.getSelection()?.isCollapsed) return;
     const dx = touch.clientX - x;
     const dy = Math.abs(touch.clientY - y);
-    if (Math.abs(dx) < 48 || Math.abs(dx) <= 1.5 * dy) return;
+    if ((dx > 0 && startsAtBackEdge(x)) || Math.abs(dx) < 48 || Math.abs(dx) <= 1.5 * dy) return;
     if (event.cancelable) event.preventDefault();
     turnPage(dx < 0 ? 1 : -1);
   }, { passive: false, signal });

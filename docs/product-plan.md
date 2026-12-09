@@ -154,6 +154,8 @@ flowchart LR
 
 Feature renderers read and write through their repositories and request external data through their provider adapters. The shell can mount a screen and call the cleanup function it returns. Players are owned by the shell so normal screen transitions can keep listening active.
 
+Top-level screens use URL fragments. Feature screens that take over the current view, such as a Markets chart or a Podcast episode list, use [shared session history](../web/navigation.js) and restore their view when it changes. Android Back, browser Back, and a swipe from the left edge use that same history. Inline controls such as chart ranges and player settings stay on the current screen.
+
 ### How to add an activity
 
 Add a feature renderer and route to `web/routes.js` and `web/app.js` as needed. A Workspace card is defined in `web/workspace.js`. If the screen creates requests, listeners, or timers, return cleanup to the shell and test navigating away while work is pending. Keep provider-specific parsing alongside existing provider adapters. Put new persisted state behind the feature repository, preserve earlier records, and add new browser assets to `web/sw.js`. Use [Development](../README.md#development) for the affected checks.
