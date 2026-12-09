@@ -1,6 +1,6 @@
 # SmartBot status
 
-Last updated December 5, 2026.
+Last updated December 9, 2026.
 
 ## Current state
 
@@ -16,7 +16,7 @@ Last updated December 5, 2026.
 
 - Android adds **Translate** to the text selection menu in Books. It may appear under the menu’s three dots. Tapping it opens Google Translate with the selected text and the phone’s language as the initial target. You can change the target in Google Translate. The handoff uses Android’s standard text-processing action, which can also appear in other apps that support it.
 
-- **Listen → Radio** streams franceinfo, France Inter, and France Culture directly from Radio France. Use **Add a station** for a direct HTTPS audio link, the trash icon to remove any station, and **Restore default stations** to bring presets back. Playback continues across SmartBot screens until you select the square stop icon or start other audio. The station list stays available offline. [Live radio](plans/podcast-listening.md#live-radio)
+- **Listen → Radio** streams franceinfo, France Inter, and France Culture directly from Radio France. Use **Add a station** for a direct HTTPS audio link, the trash icon to remove any station, and **Restore default stations** to bring presets back. Playback continues across SmartBot screens and while you use other apps on Android. Use the square stop icon to stop the station. The station list stays available offline. [Live radio](plans/podcast-listening.md#live-radio)
 
 - **Listen → Music** opens to **Recommended music** from Audius when no music service is saved. Tap a track to stream it free and ad-free, or search for a song or artist without an account. Audius keeps playing on Android when you switch apps or lock the screen. The Android media controls can pause, resume, or return to Music. [Listen to music](../README.md#listen-to-music) · [Audius background playback](plans/audius-background-playback.md)
 
