@@ -64,41 +64,52 @@ function setupPlayer(context) {
   return { player, panel, status, retry, stop, connections, network, timers, beforePlayback };
 }
 
-test('radio reconnects after playback ends or errors and refreshes the retry budget after live playback', context => {
+test('radio switches to the lower-bandwidth stream and refreshes retries after sustained playback', context => {
   const { player, status, retry, connections, timers, beforePlayback } = setupPlayer(context);
   player.play(franceinfo);
   const [audio] = connections;
+  assert.equal(audio.src, franceinfo.url);
   audio.emit('playing');
   for (const event of ['ended', 'error', 'ended', 'error']) {
-    audio.currentTime = 7;
+    audio.currentTime = 31;
     audio.emit(event);
     assert.equal(status.textContent, 'Reconnecting…');
     assert.equal(retry.hidden, true);
     timers.tick(1000);
-    assert.equal(audio.src, franceinfo.url);
+    assert.equal(audio.src, franceinfo.fallbackUrl);
     audio.emit('playing');
     assert.equal(status.textContent, 'Live');
   }
-  assert.equal(audio.plays, 5);
+  audio.currentTime = 31;
+  audio.emit('waiting');
+  audio.emit('playing');
+  audio.currentTime = 32;
+  audio.emit('error');
+  timers.tick(1000);
+  assert.equal(audio.plays, 6);
   assert.equal(connections.length, 1);
   assert.equal(beforePlayback.mock.callCount(), 1);
 });
 
-test('radio gives up after rapid failures and manual Retry starts a fresh connection', context => {
+test('repeated ten-second streams exhaust the retries and manual Retry tunes to the original stream', context => {
   const { player, status, retry, connections, timers } = setupPlayer(context);
   player.play(franceinfo);
   const [audio] = connections;
   for (const [index, delay] of [1000, 2000, 4000].entries()) {
     audio.emit('playing');
-    audio.currentTime = 1;
-    audio.emit('error');
+    audio.currentTime = 10;
+    audio.emit('waiting');
+    timers.tick(4000);
     assert.equal(status.textContent, 'Reconnecting…');
     timers.tick(delay - 1);
     assert.equal(audio.plays, index + 1);
     timers.tick(1);
     assert.equal(audio.plays, index + 2);
   }
-  audio.emit('error');
+  audio.emit('playing');
+  audio.currentTime = 10;
+  audio.emit('waiting');
+  timers.tick(4000);
   timers.tick(60000);
   assert.equal(audio.plays, 4);
   assert.equal(status.textContent, 'Stream unavailable. Try again.');
@@ -107,6 +118,7 @@ test('radio gives up after rapid failures and manual Retry starts a fresh connec
   retry.dispatchEvent(new Event('click'));
   const replacement = connections.at(-1);
   assert.notEqual(replacement, audio);
+  assert.equal(replacement.src, franceinfo.url);
   replacement.emit('playing');
   assert.equal(status.textContent, 'Live');
   assert.equal(retry.hidden, true);
@@ -126,7 +138,7 @@ test('a late rejection from the interrupted play call leaves the new attempt liv
   pending.reject(new DOMException('Playback was interrupted.', 'AbortError'));
   await Promise.resolve();
 
-  assert.equal(audio.src, franceinfo.url);
+  assert.equal(audio.src, franceinfo.fallbackUrl);
   assert.equal(status.textContent, 'Live');
 });
 
@@ -134,21 +146,39 @@ test('waiting events share one buffering deadline and playback resumes without a
   const { player, status, connections, timers } = setupPlayer(context);
   player.play(franceinfo);
   const [audio] = connections;
+  audio.emit('waiting');
+  timers.tick(10000);
+  assert.equal(status.textContent, 'Connecting…');
   audio.emit('playing');
   audio.emit('waiting');
   assert.equal(status.textContent, 'Buffering…');
-  timers.tick(10000);
+  timers.tick(3000);
   audio.emit('playing');
   timers.tick(10000);
   assert.equal(status.textContent, 'Live');
   assert.equal(audio.plays, 1);
 
   audio.emit('waiting');
-  timers.tick(10000);
+  timers.tick(3000);
   audio.emit('waiting');
-  timers.tick(5000);
+  timers.tick(1000);
   assert.equal(status.textContent, 'Reconnecting…');
   timers.tick(1000);
+  assert.equal(audio.plays, 2);
+});
+
+test('a saved custom station reconnects to its original URL', context => {
+  const { player, status, connections, timers } = setupPlayer(context);
+  const station = { name: 'Local radio', url: 'https://radio.example/live.mp3' };
+  player.play(station);
+  const [audio] = connections;
+  audio.emit('playing');
+  audio.currentTime = 10;
+  audio.emit('waiting');
+  timers.tick(4000);
+  assert.equal(status.textContent, 'Reconnecting…');
+  timers.tick(1000);
+  assert.equal(audio.src, station.url);
   assert.equal(audio.plays, 2);
 });
 

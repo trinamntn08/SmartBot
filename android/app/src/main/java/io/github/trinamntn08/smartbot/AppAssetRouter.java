@@ -95,7 +95,6 @@ final class AppAssetRouter {
         if (!"https".equals(uri.getScheme()) || !"icecast.radiofrance.fr".equals(uri.getEncodedAuthority())
                 || uri.getEncodedQuery() != null || uri.getEncodedFragment() != null) return false;
         String path = uri.getEncodedPath();
-        return "/franceinfo-midfi.mp3".equals(path) || "/franceinter-midfi.mp3".equals(path)
-                || "/franceculture-midfi.mp3".equals(path);
+        return path != null && path.matches("/(?:franceinfo|franceinter|franceculture)-(?:midfi|lofi)\\.mp3");
     }
 }

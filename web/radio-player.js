@@ -1,6 +1,7 @@
-const playbackTimeout = 15000;
+const startupTimeout = 15000;
+const bufferingTimeout = 4000;
 const reconnectDelays = [1000, 2000, 4000];
-const minimumPlaybackForFreshRetries = 5;
+const minimumPlaybackForFreshRetries = 30;
 
 export function createRadioPlayer(panel, view, beforePlayback) {
   const title = panel.querySelector('[data-radio-title]');
@@ -65,14 +66,18 @@ export function createRadioPlayer(panel, view, beforePlayback) {
     let playbackStart;
 
     function waitForPlayback() {
-      timer ??= setTimeout(recover, playbackTimeout);
+      timer ??= setTimeout(recover, playbackStart === undefined ? startupTimeout : bufferingTimeout);
+    }
+
+    function refreshRetryBudget() {
+      if (playbackStart !== undefined && connection.currentTime - playbackStart >= minimumPlaybackForFreshRetries) {
+        reconnects = 0;
+      }
     }
 
     function recover() {
       if (audio !== connection || reconnecting) return;
-      if (playbackStart !== undefined && connection.currentTime - playbackStart >= minimumPlaybackForFreshRetries) {
-        reconnects = 0;
-      }
+      refreshRetryBudget();
       if (!navigator.onLine || reconnects === reconnectDelays.length) {
         fail();
         return;
@@ -95,7 +100,7 @@ export function createRadioPlayer(panel, view, beforePlayback) {
       const currentAttempt = ++attempt;
       waitForPlayback();
       // Reuse the element that received the tap so mobile playback can resume automatically.
-      connection.src = next.url;
+      connection.src = attempt > 1 ? next.fallbackUrl ?? next.url : next.url;
       connection.play().catch(error => {
         if (audio !== connection || reconnecting || currentAttempt !== attempt) return;
         if (error.name === 'NotAllowedError') fail();
@@ -106,7 +111,8 @@ export function createRadioPlayer(panel, view, beforePlayback) {
     connection.addEventListener('playing', () => {
       if (audio !== connection || reconnecting) return;
       clearTimer();
-      playbackStart ??= connection.currentTime;
+      refreshRetryBudget();
+      playbackStart = connection.currentTime;
       status.textContent = 'Live';
     });
     connection.addEventListener('waiting', () => {

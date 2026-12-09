@@ -1,10 +1,15 @@
 const radioFranceStream = 'https://icecast.radiofrance.fr/';
 
 export const radioStations = [
-  { name: 'franceinfo', genre: 'News', url: `${radioFranceStream}franceinfo-midfi.mp3` },
-  { name: 'France Inter', genre: 'News and talk', url: `${radioFranceStream}franceinter-midfi.mp3` },
-  { name: 'France Culture', genre: 'Culture and ideas', url: `${radioFranceStream}franceculture-midfi.mp3` },
-];
+  { name: 'franceinfo', genre: 'News', stream: 'franceinfo' },
+  { name: 'France Inter', genre: 'News and talk', stream: 'franceinter' },
+  { name: 'France Culture', genre: 'Culture and ideas', stream: 'franceculture' },
+].map(({ name, genre, stream }) => ({
+  name,
+  genre,
+  url: `${radioFranceStream}${stream}-midfi.mp3`,
+  fallbackUrl: `${radioFranceStream}${stream}-lofi.mp3`,
+}));
 
 export function radioStreamUrl(value) {
   if (typeof value !== 'string' || value.length > 2048) return '';
